@@ -217,3 +217,17 @@
     break-after: page;
   }
 }
+
+@media print {
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+
+  .yearbook-appendix {
+    break-before: page;
+  }
+
+  .yearbook-chapter > h3 {
+    break-after: avoid;
+  }
+}

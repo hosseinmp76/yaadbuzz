@@ -1,14 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { api } from '../api/client'
-import { useApiMutation } from '../api/useApi'
+import { useApiMutation, useApiQuery } from '../api/useApi'
 import { useAuth } from '../auth'
 import { rememberNext, withNext } from '../authRedirect'
+import { contributionPath, readContribution } from '../contributionLinks'
 import Layout from '../components/Layout'
 import { Button } from '../components/ui/Button'
 import { FieldError, Input, Label, Textarea } from '../components/ui/Field'
@@ -29,7 +30,20 @@ export default function JoinPage() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const codeFromLink = params.get('code') ?? ''
-  const nextPath = `/join${codeFromLink ? `?code=${encodeURIComponent(codeFromLink)}` : ''}`
+  const contribution = readContribution(params)
+  const teamFromLink = params.get('team') ?? ''
+  const invitation = new URLSearchParams()
+  if (codeFromLink) invitation.set('code', codeFromLink)
+  if (contribution) {
+    if (teamFromLink) invitation.set('team', teamFromLink)
+    invitation.set('contribute', contribution.target)
+    if (contribution.prompt) invitation.set('prompt', contribution.prompt)
+  }
+  const nextPath = invitation.size ? `/join?${invitation}` : '/join'
+  const checkMembership = !!(accessToken && contribution && teamFromLink)
+  const [{ data: teams, fetching: checkingMembership }] = useApiQuery(
+    checkMembership, api.myTeams, [checkMembership, teamFromLink],
+  )
 
   useEffect(() => {
     rememberNext(nextPath)
@@ -68,13 +82,20 @@ export default function JoinPage() {
       return
     }
     toast.success(t('join.success'))
-    void navigate(`/teams/${teamId}`)
+    void navigate(contribution ? contributionPath(teamId, contribution) : `/teams/${teamId}`, { replace: true })
   })
+
+  if (contribution && teams?.some((team) => team.id === teamFromLink)) {
+    return <Navigate replace to={contributionPath(teamFromLink, contribution)} />
+  }
 
   return (
     <Layout>
       <Seo title={t('join.title')} path="/join" noIndex />
-      <PageTitle>{t('join.title')}</PageTitle>
+      <PageTitle>{contribution
+        ? t(contribution.target === 'memory' ? 'team.shareMemory' : 'team.writeTribute')
+        : t('join.title')}</PageTitle>
+      {contribution?.prompt && <p className="mt-2 max-w-md wrap-anywhere text-muted">{contribution.prompt}</p>}
       {!accessToken ? (
         <div className={cn(panelClass, stackClass, 'mt-4 max-w-md')}>
           <p className="text-muted">{t('join.signedOutBody')}</p>
@@ -94,6 +115,8 @@ export default function JoinPage() {
             </Link>
           </div>
         </div>
+      ) : checkMembership && checkingMembership ? (
+        <p className="mt-4 text-muted">{t('team.loading')}</p>
       ) : (
         <form className={cn(panelClass, stackClass, 'mt-4 max-w-md')} onSubmit={onSubmit}>
           <Label>

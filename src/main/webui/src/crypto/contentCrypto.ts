@@ -1,4 +1,4 @@
-import type { Comment, Memory, Tribute } from '../api/types'
+import type { Comment, Memory, Tribute, YearbookKeepsake } from '../api/types'
 import { decryptMaybe, encryptMaybe, isEncryptedText } from './teamAes'
 import { WrongTeamKeyError } from './verifyTeamKey'
 
@@ -103,4 +103,19 @@ export async function decryptYearbookContent<
     })),
   )
   return { ...yearbook, members, memories }
+}
+
+export async function decryptKeepsake(key: CryptoKey | null, keepsake: YearbookKeepsake): Promise<YearbookKeepsake> {
+  if (!key) return keepsake
+  const [tributes, pages] = await Promise.all([
+    Promise.all(keepsake.tributes.map(async tribute => ({
+      ...tribute, text: await decryptField(key, tribute.text ?? ''),
+    }))),
+    Promise.all(keepsake.pages.map(async page => ({
+      ...page,
+      title: await decryptField(key, page.title),
+      body: await decryptField(key, page.body),
+    }))),
+  ])
+  return { ...keepsake, tributes, pages }
 }

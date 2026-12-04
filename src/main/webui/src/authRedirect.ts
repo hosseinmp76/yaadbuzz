@@ -2,16 +2,17 @@ const NEXT_STORAGE_KEY = 'yaadbuzz.next'
 
 /** Only allow same-app relative paths (blocks open redirects). */
 export function safeNextPath(value: string | null | undefined): string | null {
-  if (!value) return null
-  let decoded = value
+  if (!value || !value.startsWith('/') || value.startsWith('//')) return null
+  const path = value.split(/[?#]/, 1)[0]
   try {
-    decoded = decodeURIComponent(value)
+    const decodedPath = decodeURIComponent(path)
+    if (decodedPath.startsWith('//') || decodedPath.includes('\\')
+        || [...decodedPath].some(character => character.charCodeAt(0) <= 32)) return null
+    if (new URL(value, window.location.origin).origin !== window.location.origin) return null
+    return value
   } catch {
     return null
   }
-  if (!decoded.startsWith('/') || decoded.startsWith('//')) return null
-  if (decoded.includes('://')) return null
-  return decoded
 }
 
 export function readNextParam(search: string): string | null {

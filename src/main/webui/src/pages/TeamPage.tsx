@@ -1,3 +1,5 @@
+import { readContribution } from '../contributionLinks'
+import { ContributionQr } from '../components/yearbook/ContributionQr'
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
@@ -114,6 +116,7 @@ export default function TeamPage() {
   const { teamId = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const tab = normalizeTab(params.get('tab'))
+  const contribution = readContribution(params)
   const setTab = (next: Tab) => setParams({ tab: next })
 
   const [{ data: team }, reTeam] = useApiQuery(!!teamId, () => api.team(teamId), [teamId])
@@ -200,6 +203,7 @@ export default function TeamPage() {
           {tab === 'members' && <MembersTab teamId={teamId} />}
           {tab === 'tributes' && (
             <TributesTab
+              contributionPrompt={contribution?.target === 'tribute' ? contribution.prompt : undefined}
               teamId={teamId}
               cryptoKey={cryptoKey}
               onWrongKey={teamCrypto.rejectWrongKey}
@@ -210,6 +214,7 @@ export default function TeamPage() {
           )}
           {tab === 'memories' && (
             <MemoriesTab
+              contributionPrompt={contribution?.target === 'memory' ? contribution.prompt : undefined}
               teamId={teamId}
               cryptoKey={cryptoKey}
               onWrongKey={teamCrypto.rejectWrongKey}
@@ -341,10 +346,12 @@ function TributesTab({
   teamId,
   cryptoKey,
   onWrongKey,
+  contributionPrompt,
 }: {
   teamId: string
   cryptoKey: CryptoKey | null
   onWrongKey: () => Promise<void>
+  contributionPrompt?: string
 }) {
   const { t } = useTranslation()
   const [{ data: membersPage }] = useApiQuery(
@@ -530,8 +537,9 @@ function TributesTab({
         </InfiniteSentinel>
       </section>
 
-      <form className={cn(panelClass, stackClass)} onSubmit={onCreate}>
+      <form className={cn(panelClass, stackClass, contributionPrompt !== undefined && 'order-first')} onSubmit={onCreate}>
         <h2 className={sectionTitleClass}>{t('team.writeTribute')}</h2>
+        {contributionPrompt && <p className="wrap-anywhere text-muted">{contributionPrompt}</p>}
         <Label>
           {t('team.forMember')}
           <Select
@@ -769,10 +777,12 @@ function MemoriesTab({
   teamId,
   cryptoKey,
   onWrongKey,
+  contributionPrompt,
 }: {
   teamId: string
   cryptoKey: CryptoKey | null
   onWrongKey: () => Promise<void>
+  contributionPrompt?: string
 }) {
   const { t } = useTranslation()
   const [, createMemory] = useApiMutation(
@@ -910,8 +920,9 @@ function MemoriesTab({
           {hasNext ? t('team.moreMemories') : t('team.noMoreMemories')}
         </InfiniteSentinel>
       </section>
-      <form className={cn(panelClass, stackClass, 'h-fit')} onSubmit={onCreate}>
+      <form className={cn(panelClass, stackClass, 'h-fit', contributionPrompt !== undefined && 'order-first')} onSubmit={onCreate}>
         <h2 className={sectionTitleClass}>{t('team.shareMemory')}</h2>
+        {contributionPrompt && <p className="wrap-anywhere text-muted">{contributionPrompt}</p>}
         <Label>
           {t('team.title')}
           <Input value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -1277,6 +1288,9 @@ function YearbookTab({
             <Printer size={18} />
             {t('team.printReady')}
           </Button>
+          <Link className={backLinkClass} to={`/teams/${teamId}/yearbook?copy=personal`}>
+            {t('keepsake.open')}
+          </Link>
           <Button variant="secondary" onClick={() => void openYearbookPreview(true)} disabled={saving}>
             {t('yearbookLayouts.edit')}
           </Button>
@@ -1614,6 +1628,7 @@ function SettingsTab({ teamId }: { teamId: string }) {
     (id: string, email: string, role: string) => api.inviteByEmail(id, email, role),
   )
   const [inviteCode, setInviteCode] = useState<string | null>(null)
+  const [qrInvite, setQrInvite] = useState<string | null>(null)
   const [inviteEmail, setInviteEmail] = useState('')
   const [sendingEmail, setSendingEmail] = useState(false)
 
@@ -1625,6 +1640,7 @@ function SettingsTab({ teamId }: { teamId: string }) {
     }
     if (result.data?.code) {
       setInviteCode(result.data.code)
+      setQrInvite(result.data.code)
       toast.success(t('team.inviteCreated'))
     }
   }
@@ -1662,6 +1678,7 @@ function SettingsTab({ teamId }: { teamId: string }) {
           </span>
         </p>
       )}
+      {qrInvite && <ContributionQr key={qrInvite} teamId={teamId} code={qrInvite} />}
       <form className={stackClass} onSubmit={onInviteEmail}>
         <Label>
           {t('team.inviteByEmail')}

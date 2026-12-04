@@ -18,6 +18,9 @@ import type {
   User,
   Yearbook,
   YearbookLayouts,
+  YearbookEditorial,
+  YearbookKeepsake,
+  KeepsakePage,
 } from './types'
 
 async function apiFetch<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
@@ -350,6 +353,38 @@ export const api = {
     unwrap(
       openapi.GET('/api/teams/{id}/yearbook', { params: { path: { id: teamId } } }),
     ) as Promise<Yearbook>,
+
+  yearbookEditorial: (teamId: string) =>
+    unwrap(openapi.GET('/api/teams/{teamId}/yearbook/editorial', { params: { path: { teamId } } })),
+
+  updateYearbookEditorial: (teamId: string, body: YearbookEditorial) =>
+    unwrap(openapi.PUT('/api/teams/{teamId}/yearbook/editorial', { params: { path: { teamId } }, body })),
+
+  yearbookKeepsake: (teamId: string) =>
+    unwrap(openapi.GET('/api/teams/{teamId}/yearbook/keepsake', {
+      params: { path: { teamId } },
+    })) as Promise<YearbookKeepsake>,
+
+  saveKeepsakePage: (teamId: string, form: FormData, pageId?: string) =>
+    (pageId
+      ? unwrap(openapi.PUT('/api/teams/{teamId}/yearbook/keepsake/pages/{pageId}', {
+          params: { path: { teamId, pageId } }, body: {}, bodySerializer: () => form,
+        }))
+      : unwrap(openapi.POST('/api/teams/{teamId}/yearbook/keepsake/pages', {
+          params: { path: { teamId } }, body: {}, bodySerializer: () => form,
+        }))) as Promise<KeepsakePage>,
+
+  deleteKeepsakePage: (teamId: string, pageId: string) =>
+    unwrap(openapi.DELETE('/api/teams/{teamId}/yearbook/keepsake/pages/{pageId}', {
+      params: { path: { teamId, pageId } },
+    })),
+
+  keepsakePhoto: (teamId: string, pageId: string, signal: AbortSignal) =>
+    unwrap(openapi.GET('/api/teams/{teamId}/yearbook/keepsake/pages/{pageId}/photo', {
+      params: { path: { teamId, pageId } },
+      parseAs: 'blob',
+      signal,
+    })),
 
   uploadMedia: (file: File) =>
     unwrap(

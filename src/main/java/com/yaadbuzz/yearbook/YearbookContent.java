@@ -21,6 +21,7 @@ public record YearbookContent(
         boolean showMemories,
         boolean showAwards,
         YearbookLayouts layouts,
+        YearbookEditorial.Structure structure,
         List<Member> members,
         List<Memory> memories,
         List<Topic> topics
@@ -58,5 +59,5 @@ public record YearbookContent(
 
     public record Standing(String nickname, int score) {}
 
-    public record Topic(String title, List<Standing> standings) {}
+    public record Topic(UUID id, String title, List<Standing> standings) {}
 }

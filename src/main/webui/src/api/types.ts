@@ -69,6 +69,12 @@ export type TopicStanding = Req<S['TopicStandingType'], 'nominee' | 'score'>
 export type Characteristic = Req<S['CharacteristicType'], 'id' | 'teamMemberId' | 'title' | 'count'>
 export type SearchHit = Req<S['SearchHitType'], 'type' | 'id' | 'title' | 'snippet'>
 export type YearbookLayouts = S['YearbookLayouts']
+export type YearbookSection = S['Section']
+export type YearbookEditorial = Required<S['YearbookEditorial']>
+export type KeepsakePage = Required<S['Page']>
+export type YearbookKeepsake = Omit<Req<S['Keepsake'], 'nickname' | 'tributes'>, 'pages'> & {
+  pages: KeepsakePage[]
+}
 export type Yearbook = Req<
   S['YearbookType'],
   | 'teamId'

@@ -1,6 +1,7 @@
 package com.yaadbuzz.domain;
 
 import com.yaadbuzz.enums.YearbookTheme;
+import com.yaadbuzz.yearbook.YearbookEditorial;
 import com.yaadbuzz.yearbook.YearbookLayouts;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -52,6 +53,10 @@ public class Team extends BaseEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "yearbook_layouts", columnDefinition = "jsonb")
     public YearbookLayouts yearbookLayouts;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "yearbook_editorial", columnDefinition = "jsonb")
+    public YearbookEditorial yearbookEditorial;
 
     @Column(name = "yearbook_show_members", nullable = false)
     public boolean yearbookShowMembers = true;

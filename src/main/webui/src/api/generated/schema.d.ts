@@ -2520,6 +2520,373 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/teams/{teamId}/yearbook/editorial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Load yearbook editorial selections for a team admin */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: components["schemas"]["UUID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditorView"];
+                    };
+                };
+                /** @description Not Authorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Save yearbook sections, chapters, and editorial selections */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: components["schemas"]["UUID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["YearbookEditorial"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["EditorView"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Authorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{teamId}/yearbook/keepsake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Load the current member's private keepsake */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: components["schemas"]["UUID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Keepsake"];
+                    };
+                };
+                /** @description Not Authorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{teamId}/yearbook/keepsake/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a private page to the current member's keepsake */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    teamId: components["schemas"]["UUID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        title?: string;
+                        body?: string;
+                        /** Format: binary */
+                        photo?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Page"];
+                    };
+                };
+                /** @description Not Authorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{teamId}/yearbook/keepsake/pages/{pageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit a private keepsake page */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    pageId: components["schemas"]["UUID"];
+                    teamId: components["schemas"]["UUID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        title?: string;
+                        body?: string;
+                        /** Format: binary */
+                        photo?: string;
+                        removePhoto?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Page"];
+                    };
+                };
+                /** @description Not Authorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        /** Delete a private keepsake page */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    pageId: components["schemas"]["UUID"];
+                    teamId: components["schemas"]["UUID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Authorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{teamId}/yearbook/keepsake/pages/{pageId}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download the owner-only photo from a private keepsake page */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    pageId: components["schemas"]["UUID"];
+                    teamId: components["schemas"]["UUID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/octet-stream": unknown;
+                        "image/jpeg": unknown;
+                        "image/png": unknown;
+                        "image/webp": unknown;
+                        "image/gif": unknown;
+                    };
+                };
+                /** @description Not Authorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/topics/{id}/standings": {
         parameters: {
             query?: never;
@@ -2872,6 +3239,10 @@ export interface components {
             email?: string;
             displayName?: string;
         };
+        Candidate: {
+            id?: components["schemas"]["UUID"];
+            title?: string;
+        };
         ChangePasswordRequest: {
             currentPassword?: string;
             newPassword: string;
@@ -2942,6 +3313,12 @@ export interface components {
             anonymous?: boolean;
             privateTribute?: boolean;
         };
+        EditorView: {
+            editorial?: components["schemas"]["YearbookEditorial"];
+            members?: components["schemas"]["Candidate"][];
+            memories?: components["schemas"]["Candidate"][];
+            topics?: components["schemas"]["Candidate"][];
+        };
         FeaturesResponse: {
             teamEncryption?: boolean;
         };
@@ -2974,6 +3351,13 @@ export interface components {
             nickname?: string;
             bio?: string;
         };
+        Keepsake: {
+            nickname?: string;
+            bio?: string;
+            avatarUrl?: string;
+            tributes?: components["schemas"]["ReceivedTribute"][];
+            pages?: components["schemas"]["Page"][];
+        };
         LoginRequest: {
             email: string;
             password: string;
@@ -2982,6 +3366,10 @@ export interface components {
             id?: components["schemas"]["UUID"];
             url?: string;
             mimeType?: string;
+        };
+        MemoryChapter: {
+            title?: string;
+            memoryIds?: string[];
         };
         /** @enum {string} */
         MemoryLayout: "PHOTO_FIRST" | "STORY_FIRST";
@@ -3009,6 +3397,12 @@ export interface components {
         };
         /** @enum {string} */
         OpeningLayout: "ON_COVER" | "DEDICATION" | "PHOTO_AND_TEXT";
+        Page: {
+            id?: components["schemas"]["UUID"];
+            title?: string;
+            body?: string;
+            hasPhoto?: boolean;
+        };
         PendingInviteType: {
             id?: components["schemas"]["UUID"];
             teamId?: components["schemas"]["UUID"];
@@ -3018,6 +3412,11 @@ export interface components {
         };
         /** @enum {string} */
         ProfileLayout: "CENTERED" | "PORTRAIT_AND_TEXT";
+        ReceivedTribute: {
+            text?: string;
+            writer?: string;
+            imageUrls?: string[];
+        };
         RefreshRequest: {
             refreshToken: string;
         };
@@ -3033,6 +3432,12 @@ export interface components {
             id?: components["schemas"]["UUID"];
             title?: string;
             snippet?: string;
+        };
+        /** @enum {string} */
+        Section: "MEMBERS" | "MEMORIES" | "AWARDS";
+        Structure: {
+            sections?: components["schemas"]["Section"][];
+            chapters?: components["schemas"]["MemoryChapter"][];
         };
         TeamMemberType: {
             id?: components["schemas"]["UUID"];
@@ -3134,6 +3539,13 @@ export interface components {
             writer?: string;
             imageUrls?: string[];
         };
+        YearbookEditorial: {
+            sections?: components["schemas"]["Section"][];
+            chapters?: components["schemas"]["MemoryChapter"][];
+            excludedMembers?: string[];
+            excludedMemories?: string[];
+            excludedTopics?: string[];
+        };
         YearbookLayouts: {
             cover?: components["schemas"]["CoverLayout"];
             coverTitleColor?: string;
@@ -3172,6 +3584,7 @@ export interface components {
         /** @enum {string} */
         YearbookTheme: "CLASSIC" | "MODERN" | "SCRAPBOOK" | "MINIMAL";
         YearbookTopicType: {
+            id?: components["schemas"]["UUID"];
             title?: string;
             standings?: components["schemas"]["YearbookStandingType"][];
         };
@@ -3196,6 +3609,7 @@ export interface components {
             showMemories?: boolean;
             showAwards?: boolean;
             layouts?: components["schemas"]["YearbookLayouts"];
+            structure?: components["schemas"]["Structure"];
             members?: components["schemas"]["YearbookMemberType"][];
             memories?: components["schemas"]["YearbookMemoryType"][];
             topics?: components["schemas"]["YearbookTopicType"][];

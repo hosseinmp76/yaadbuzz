@@ -40,6 +40,13 @@ components:
           type: string
         displayName:
           type: string
+    Candidate:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        title:
+          type: string
     ChangePasswordRequest:
       type: object
       properties:
@@ -191,6 +198,23 @@ components:
           type: boolean
         privateTribute:
           type: boolean
+    EditorView:
+      type: object
+      properties:
+        editorial:
+          $ref: "#/components/schemas/YearbookEditorial"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/Candidate"
+        memories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Candidate"
+        topics:
+          type: array
+          items:
+            $ref: "#/components/schemas/Candidate"
     FeaturesResponse:
       type: object
       properties:
@@ -246,6 +270,23 @@ components:
           type: string
         bio:
           type: string
+    Keepsake:
+      type: object
+      properties:
+        nickname:
+          type: string
+        bio:
+          type: string
+        avatarUrl:
+          type: string
+        tributes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReceivedTribute"
+        pages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Page"
     LoginRequest:
       type: object
       required:
@@ -267,6 +308,17 @@ components:
           type: string
         mimeType:
           type: string
+    MemoryChapter:
+      type: object
+      properties:
+        title:
+          type: string
+        memoryIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}"
     MemoryLayout:
       type: string
       enum:
@@ -325,6 +377,17 @@ components:
       - ON_COVER
       - DEDICATION
       - PHOTO_AND_TEXT
+    Page:
+      type: object
+      properties:
+        id:
+          $ref: "#/components/schemas/UUID"
+        title:
+          type: string
+        body:
+          type: string
+        hasPhoto:
+          type: boolean
     PendingInviteType:
       type: object
       properties:
@@ -343,6 +406,17 @@ components:
       enum:
       - CENTERED
       - PORTRAIT_AND_TEXT
+    ReceivedTribute:
+      type: object
+      properties:
+        text:
+          type: string
+        writer:
+          type: string
+        imageUrls:
+          type: array
+          items:
+            type: string
     RefreshRequest:
       type: object
       required:
@@ -383,6 +457,23 @@ components:
           type: string
         snippet:
           type: string
+    Section:
+      type: string
+      enum:
+      - MEMBERS
+      - MEMORIES
+      - AWARDS
+    Structure:
+      type: object
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/Section"
+        chapters:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemoryChapter"
     TeamMemberType:
       type: object
       properties:
@@ -572,6 +663,35 @@ components:
           type: array
           items:
             type: string
+    YearbookEditorial:
+      type: object
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/Section"
+        chapters:
+          type: array
+          items:
+            $ref: "#/components/schemas/MemoryChapter"
+        excludedMembers:
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}"
+        excludedMemories:
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}"
+        excludedTopics:
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}"
     YearbookLayouts:
       type: object
       properties:
@@ -651,6 +771,8 @@ components:
     YearbookTopicType:
       type: object
       properties:
+        id:
+          $ref: "#/components/schemas/UUID"
         title:
           type: string
         standings:
@@ -699,6 +821,8 @@ components:
           type: boolean
         layouts:
           $ref: "#/components/schemas/YearbookLayouts"
+        structure:
+          $ref: "#/components/schemas/Structure"
         members:
           type: array
           items:
@@ -729,6 +853,7 @@ tags:
 - name: Teams
 - name: Topics
 - name: Tributes
+- name: Yearbook
 paths:
   /.well-known/agent-skills/index.json:
     get:
@@ -1983,6 +2108,230 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TeamType"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      security:
+      - SecurityScheme:
+        - user
+  /api/teams/{teamId}/yearbook/editorial:
+    put:
+      summary: "Save yearbook sections, chapters, and editorial selections"
+      tags:
+      - Yearbook
+      parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/YearbookEditorial"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EditorView"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+        "400":
+          description: Bad Request
+      security:
+      - SecurityScheme:
+        - user
+    get:
+      summary: Load yearbook editorial selections for a team admin
+      tags:
+      - Yearbook
+      parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EditorView"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      security:
+      - SecurityScheme:
+        - user
+  /api/teams/{teamId}/yearbook/keepsake:
+    get:
+      summary: Load the current member's private keepsake
+      tags:
+      - Yearbook
+      parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Keepsake"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      security:
+      - SecurityScheme:
+        - user
+  /api/teams/{teamId}/yearbook/keepsake/pages:
+    post:
+      summary: Add a private page to the current member's keepsake
+      tags:
+      - Yearbook
+      parameters:
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                body:
+                  type: string
+                photo:
+                  type: string
+                  format: binary
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Page"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      security:
+      - SecurityScheme:
+        - user
+  /api/teams/{teamId}/yearbook/keepsake/pages/{pageId}:
+    put:
+      summary: Edit a private keepsake page
+      tags:
+      - Yearbook
+      parameters:
+      - name: pageId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                body:
+                  type: string
+                photo:
+                  type: string
+                  format: binary
+                removePhoto:
+                  type: boolean
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Page"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      security:
+      - SecurityScheme:
+        - user
+    delete:
+      summary: Delete a private keepsake page
+      tags:
+      - Yearbook
+      parameters:
+      - name: pageId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      security:
+      - SecurityScheme:
+        - user
+  /api/teams/{teamId}/yearbook/keepsake/pages/{pageId}/photo:
+    get:
+      summary: Download the owner-only photo from a private keepsake page
+      tags:
+      - Yearbook
+      parameters:
+      - name: pageId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      - name: teamId
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/octet-stream: {}
+            image/jpeg: {}
+            image/png: {}
+            image/webp: {}
+            image/gif: {}
         "401":
           description: Not Authorized
         "403":

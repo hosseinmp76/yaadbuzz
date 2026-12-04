@@ -63,7 +63,7 @@ export function EncryptedImage({ url, cryptoKey, alt = '', className }: Props) {
       <div
         className={className}
         style={{ background: 'color-mix(in oklab, var(--line) 80%, transparent)' }}
-        aria-hidden
+        aria-busy="true" aria-hidden
       />
     )
   }

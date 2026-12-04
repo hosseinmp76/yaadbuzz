@@ -13,6 +13,7 @@ import com.yaadbuzz.domain.User;
 import com.yaadbuzz.enums.TeamRole;
 import com.yaadbuzz.enums.YearbookTheme;
 import com.yaadbuzz.yearbook.YearbookContent;
+import com.yaadbuzz.yearbook.YearbookEditorial;
 import com.yaadbuzz.yearbook.YearbookLayouts;
 import com.yaadbuzz.search.SearchService;
 import com.yaadbuzz.service.TopicService;
@@ -284,7 +285,7 @@ public final class ApiDtos {
     public record YearbookStandingType(String nickname, int score) {
     }
 
-    public record YearbookTopicType(String title, List<YearbookStandingType> standings) {
+    public record YearbookTopicType(UUID id, String title, List<YearbookStandingType> standings) {
     }
 
     public record YearbookType(
@@ -304,6 +305,7 @@ public final class ApiDtos {
             boolean showMemories,
             boolean showAwards,
             YearbookLayouts layouts,
+            YearbookEditorial.Structure structure,
             List<YearbookMemberType> members,
             List<YearbookMemoryType> memories,
             List<YearbookTopicType> topics
@@ -326,6 +328,7 @@ public final class ApiDtos {
                     content.showMemories(),
                     content.showAwards(),
                     content.layouts(),
+                    content.structure(),
                     content.members().stream()
                             .map(m -> new YearbookMemberType(
                                     m.id(),
@@ -353,6 +356,7 @@ public final class ApiDtos {
                             .toList(),
                     content.topics().stream()
                             .map(t -> new YearbookTopicType(
+                                    t.id(),
                                     t.title(),
                                     t.standings().stream()
                                             .map(s -> new YearbookStandingType(s.nickname(), s.score()))
