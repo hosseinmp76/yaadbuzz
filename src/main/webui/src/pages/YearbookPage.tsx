@@ -2,12 +2,17 @@ import { Printer, ArrowLeft } from '@phosphor-icons/react'
 import clsx from 'clsx'
 import type { CSSProperties, ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { api } from '../api/client'
+import type { YearbookLayouts } from '../api/types'
 import { useApiQuery } from '../api/useApi'
 import { TeamEncryptionUnlock } from '../components/TeamEncryptionUnlock'
 import { Button } from '../components/ui/Button'
 import { Avatar } from '../components/ui/Avatar'
+import YearbookLayoutControls, { LayoutChoice } from '../components/yearbook/YearbookLayoutControls'
+import { MEMORY_LAYOUTS, PROFILE_LAYOUTS } from '../components/yearbook/layoutOptions'
 import { EncryptedImage } from '../crypto/EncryptedImage'
 import { decryptYearbookContent } from '../crypto/contentCrypto'
 import { useTeamCrypto } from '../crypto/useTeamCrypto'
@@ -29,7 +34,9 @@ type YearbookData = {
   showCharacteristics: boolean
   showMemories: boolean
   showAwards: boolean
+  layouts?: YearbookLayouts
   members: Array<{
+    id: string
     nickname: string
     bio?: string
     avatarUrl?: string
@@ -37,6 +44,7 @@ type YearbookData = {
     tributes: Array<{ text: string; writer: string }>
   }>
   memories: Array<{
+    id: string
     title?: string
     body: string
     writer: string
@@ -72,9 +80,20 @@ function darken(hex: string, amount = 0.35): string {
 
 export default function YearbookPage() {
   const { teamId = '' } = useParams()
+  return <YearbookView key={teamId} teamId={teamId} />
+}
+
+function YearbookView({ teamId }: { teamId: string }) {
+  const { t } = useTranslation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const editing = searchParams.get('layouts') === 'edit'
+  const [draft, setDraft] = useState<YearbookLayouts>()
+  const [saving, setSaving] = useState(false)
   const [{ data: team }] = useApiQuery(!!teamId, () => api.team(teamId), [teamId])
-  const teamCrypto = useTeamCrypto(teamId, team?.encryptionEnabled)
-  const [{ data, fetching, error }, reexecute] = useApiQuery(
+  const {
+    ready: cryptoReady, missing: keyMissing, key, keyRejected, unlock, rejectWrongKey,
+  } = useTeamCrypto(teamId, team?.encryptionEnabled)
+  const [{ data, fetching, error }] = useApiQuery(
     !!teamId,
     () => api.yearbook(teamId),
     [teamId],
@@ -82,27 +101,22 @@ export default function YearbookPage() {
   const [yearbook, setYearbook] = useState<YearbookData | undefined>()
 
   useEffect(() => {
-    if (!teamId) return
-    reexecute()
-  }, [teamId, reexecute])
-
-  useEffect(() => {
     let cancelled = false
     void (async () => {
-      if (!data || !teamCrypto.ready) {
+      if (!data || !cryptoReady) {
         if (!data) setYearbook(undefined)
         return
       }
-      if (teamCrypto.missing) {
+      if (keyMissing) {
         setYearbook(undefined)
         return
       }
       try {
-        const decrypted = await decryptYearbookContent(teamCrypto.key, data as YearbookData)
+        const decrypted = await decryptYearbookContent(key, data as YearbookData)
         if (!cancelled) setYearbook(decrypted)
       } catch (err) {
         if (isWrongTeamKeyError(err)) {
-          await teamCrypto.rejectWrongKey()
+          await rejectWrongKey()
           if (!cancelled) setYearbook(undefined)
           return
         }
@@ -112,13 +126,31 @@ export default function YearbookPage() {
     return () => {
       cancelled = true
     }
-  }, [
-    data,
-    teamCrypto.ready,
-    teamCrypto.missing,
-    teamCrypto.key,
-    teamCrypto.rejectWrongKey,
-  ])
+  }, [data, cryptoReady, keyMissing, key, rejectWrongKey])
+
+  const layouts = (editing ? draft : undefined) ?? yearbook?.layouts ?? {}
+
+  function setEditing(edit: boolean) {
+    const next = new URLSearchParams(searchParams)
+    if (edit) next.set('layouts', 'edit')
+    else next.delete('layouts')
+    setDraft(undefined)
+    setSearchParams(next, { replace: true })
+  }
+
+  async function saveLayouts() {
+    setSaving(true)
+    try {
+      await api.updateYearbookSettings(teamId, { layouts })
+      setYearbook((book) => book && { ...book, layouts })
+      setEditing(false)
+      toast.success(t('team.designSaved'))
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('yearbookLayouts.saveFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <div className="yearbook-print-root min-h-screen bg-[#faf7f2] text-[#1c1917]">
@@ -131,11 +163,11 @@ export default function YearbookPage() {
           Back to team
         </Link>
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <Link to={`/teams/${teamId}?tab=yearbook`} className="sm:w-auto">
-            <Button variant="secondary" className="w-full sm:w-auto">
-              Customize
+          {!editing && (
+            <Button variant="secondary" onClick={() => setEditing(true)} disabled={!yearbook}>
+              {t('yearbookLayouts.edit')}
             </Button>
-          </Link>
+          )}
           <Button className="w-full sm:w-auto" onClick={() => window.print()} disabled={!yearbook}>
             <Printer size={18} />
             Print / Save as PDF
@@ -149,28 +181,77 @@ export default function YearbookPage() {
       {error && (
         <p className="mx-auto w-[min(800px,calc(100%-2rem))] text-[#b91c1c]">{error.message}</p>
       )}
-      {teamCrypto.missing && (
+      {keyMissing && (
         <div className="mx-auto w-[min(640px,calc(100%-2rem))]">
-          <TeamEncryptionUnlock onUnlock={teamCrypto.unlock} rejected={teamCrypto.keyRejected} />
+          <TeamEncryptionUnlock onUnlock={unlock} rejected={keyRejected} />
         </div>
       )}
-      {yearbook && <YearbookDocument yearbook={yearbook} cryptoKey={teamCrypto.key} />}
+      {yearbook && editing && (
+        <div className="print:hidden sticky top-0 z-10 mx-auto mb-3 flex w-[min(800px,calc(100%-2rem))] flex-wrap justify-end gap-2 rounded-2xl border border-line bg-panel-strong p-2 shadow-sm">
+          <Button variant="ghost" onClick={() => setEditing(false)} disabled={saving}>
+            {t('yearbookLayouts.cancel')}
+          </Button>
+          <Button type="submit" form="yearbook-layouts" disabled={saving}>
+            {t('yearbookLayouts.save')}
+          </Button>
+        </div>
+      )}
+      {yearbook && editing && (
+        <YearbookLayoutControls
+          layouts={layouts}
+          defaultTitleColor={defaultCoverTitleColor(yearbook.theme)}
+          saving={saving}
+          onChange={setDraft}
+          onSave={() => void saveLayouts()}
+        />
+      )}
+      {yearbook && (
+        <YearbookDocument
+          yearbook={yearbook}
+          cryptoKey={key}
+          layouts={layouts}
+          onLayoutChange={editing ? setDraft : undefined}
+          saving={saving}
+        />
+      )}
     </div>
   )
+}
+
+function defaultCoverTitleColor(theme: YearbookData['theme']) {
+  return theme === 'SCRAPBOOK' || theme === 'MINIMAL' ? '#1c1917' : '#ffffff'
+}
+
+function updateOverride<T extends string>(overrides: Record<string, T> | undefined, id: string, value: T | undefined) {
+  const next = { ...overrides }
+  if (value === undefined) delete next[id]
+  else next[id] = value
+  return next
 }
 
 function YearbookDocument({
   yearbook,
   cryptoKey,
+  layouts,
+  onLayoutChange,
+  saving,
 }: {
   yearbook: YearbookData
   cryptoKey: CryptoKey | null
+  layouts: YearbookLayouts
+  onLayoutChange?: (layouts: YearbookLayouts) => void
+  saving: boolean
 }) {
+  const { t } = useTranslation()
   const theme = yearbook.theme || 'CLASSIC'
   const brand = yearbook.brandColor || '#0F766E'
   const brandDeep = darken(brand)
   const chipBg = tint(brand)
   const branded = theme === 'CLASSIC' || theme === 'MODERN'
+  const coverPhoto = yearbook.coverMediaUrl
+  const splitCover = layouts.cover === 'SPLIT' && !!(coverPhoto || yearbook.logoUrl)
+  const photoLedCover = layouts.cover === 'PHOTO_LED' && !!coverPhoto
+  const dedicationOnCover = !layouts.opening || layouts.opening === 'ON_COVER'
 
   return (
     <article
@@ -194,7 +275,9 @@ function YearbookDocument({
     >
       <section
         className={clsx(
-          'yearbook-cover flex min-h-[60vh] flex-col items-center justify-center px-5 py-12 text-center sm:min-h-[70vh] sm:px-8 sm:py-16 print:min-h-[100vh]',
+          'yearbook-cover min-h-[60vh] items-center justify-center px-5 py-12 text-center sm:min-h-[70vh] sm:px-8 sm:py-16 print:min-h-[100vh]',
+          splitCover ? 'yearbook-cover--split grid gap-8' : 'flex flex-col',
+          photoLedCover && 'yearbook-cover--photo-led',
           branded && 'yearbook-cover--branded',
           theme === 'SCRAPBOOK' && 'yearbook-cover--scrapbook',
           theme === 'MINIMAL' && 'yearbook-cover--minimal',
@@ -213,26 +296,52 @@ function YearbookDocument({
               }
         }
       >
-        {yearbook.coverMediaUrl ? (
+        {coverPhoto ? (
           <img
-            src={yearbook.coverMediaUrl}
+            src={coverPhoto}
             alt=""
-            className="mb-8 max-h-[min(52vh,420px)] w-auto max-w-[min(92%,36rem)] object-contain shadow-lg"
+            className={clsx(
+              'shadow-lg',
+              photoLedCover
+                ? 'mb-8 aspect-video w-full object-cover'
+                : 'max-h-[min(52vh,420px)] w-auto object-contain',
+              splitCover && 'mx-auto max-w-full',
+              !photoLedCover && !splitCover && 'mb-8 max-w-[min(92%,36rem)]',
+            )}
           />
         ) : yearbook.logoUrl ? (
-          <img src={yearbook.logoUrl} alt="" className="mb-6 max-h-20 object-contain" />
+          <img src={yearbook.logoUrl} alt="" className="mx-auto mb-6 max-h-20 max-w-full object-contain" />
         ) : null}
-        <h1 className="font-display text-[clamp(2.4rem,6vw,3.6rem)] leading-tight tracking-[-0.03em] text-current">
-          {yearbook.title}
-        </h1>
-        <p className="mt-3 text-base text-current sm:text-xl">{yearbook.subtitle}</p>
-        {yearbook.dedication && (
-          <p className="mt-8 max-w-md text-base italic leading-relaxed text-current">
+        <div className="min-w-0 max-w-full wrap-anywhere">
+          <h1
+            className={clsx(
+              'font-display text-[clamp(2.4rem,6vw,3.6rem)] leading-tight tracking-[-0.03em] text-current',
+              layouts.coverTitleColor && 'yearbook-cover-title--custom',
+            )}
+            style={{ '--yb-cover-title': layouts.coverTitleColor } as CSSProperties}
+          >
+            {yearbook.title}
+          </h1>
+          <p className="mt-3 text-base text-current sm:text-xl">{yearbook.subtitle}</p>
+          {dedicationOnCover && yearbook.dedication && (
+            <p className={clsx('mt-8 max-w-md text-base italic leading-relaxed text-current', !splitCover && 'mx-auto')}>
+              {yearbook.dedication}
+            </p>
+          )}
+          <p className="mt-10 text-sm tracking-[0.2em] uppercase text-current">Yaadbuzz</p>
+        </div>
+      </section>
+
+      {!dedicationOnCover && yearbook.dedication && (
+        <section className="yearbook-opening flex min-h-[50vh] flex-col items-center justify-center gap-6 bg-white px-5 py-12 text-center">
+          {layouts.opening === 'PHOTO_AND_TEXT' && coverPhoto && (
+            <img src={coverPhoto} alt="" className="max-h-72 max-w-full object-contain" />
+          )}
+          <p className="max-w-lg whitespace-pre-wrap wrap-anywhere font-display text-2xl leading-relaxed">
             {yearbook.dedication}
           </p>
-        )}
-        <p className="mt-10 text-sm tracking-[0.2em] uppercase text-current">Yaadbuzz</p>
-      </section>
+        </section>
+      )}
 
       <div className="yearbook-body space-y-10 bg-white px-4 py-8 print:px-0 sm:px-10 sm:py-10">
         {yearbook.showMembers && (
@@ -241,66 +350,89 @@ function YearbookDocument({
               Members
             </SectionHeading>
             <div className="mt-5 space-y-12">
-              {yearbook.members.map((member) => (
-                <div
-                  key={member.nickname}
-                  className={clsx(
-                    'yearbook-block text-center',
-                    theme === 'SCRAPBOOK' &&
-                      'rounded-xl border border-[#e7e5e4] bg-[#fffdf8] p-6',
-                  )}
-                >
-                  <div className="flex flex-col items-center">
-                    <Avatar
-                      name={member.nickname}
-                      src={member.avatarUrl}
-                      size="lg"
-                      className="!h-auto !w-auto max-h-[160px] max-w-[160px]"
-                      style={{ border: `3px solid ${brand}` }}
-                    />
-                    <h3 className="mt-4 font-display text-2xl tracking-tight text-[#1c1917]">
-                      {member.nickname}
-                    </h3>
-                    {member.bio && (
-                      <p className="mx-auto mt-1 max-w-md text-[#57534e]">{member.bio}</p>
+              {yearbook.members.map((member) => {
+                const override = layouts.profileOverrides?.[member.id]
+                const portraitAndText = (override ?? layouts.profiles) === 'PORTRAIT_AND_TEXT'
+                return (
+                  <div
+                    key={member.id}
+                    className={clsx(
+                      !portraitAndText && 'yearbook-block text-center',
+                      theme === 'SCRAPBOOK' && 'rounded-xl border border-[#e7e5e4] bg-[#fffdf8] p-6',
                     )}
-                    {yearbook.showCharacteristics && member.characteristics.length > 0 && (
-                      <div className="mt-3 flex flex-wrap justify-center gap-2">
-                        {member.characteristics.map((c) => (
-                          <span
-                            key={c.title}
-                            className="rounded-md px-2 py-1 text-xs font-semibold"
+                  >
+                    {onLayoutChange && (
+                      <div className="print:hidden mb-4 max-w-72 text-start">
+                        <LayoutChoice
+                          label={t('yearbookLayouts.profileOverride', { name: member.nickname })}
+                          options={PROFILE_LAYOUTS}
+                          value={override ?? layouts.profiles}
+                          disabled={saving}
+                          onChange={(value) => onLayoutChange({
+                            ...layouts,
+                            profileOverrides: updateOverride(layouts.profileOverrides, member.id, value),
+                          })}
+                          onReset={override ? () => onLayoutChange({
+                            ...layouts,
+                            profileOverrides: updateOverride(layouts.profileOverrides, member.id, undefined),
+                          }) : undefined}
+                        />
+                      </div>
+                    )}
+                    <div className={portraitAndText ? 'yearbook-profile--portrait' : 'flex flex-col items-center'}>
+                      <Avatar
+                        name={member.nickname}
+                        src={member.avatarUrl}
+                        size="lg"
+                        className="!h-auto !w-auto max-h-[160px] max-w-[min(100%,160px)]"
+                        style={{ border: `3px solid ${brand}` }}
+                      />
+                      <div className="min-w-0 wrap-anywhere">
+                        <h3 className="mt-4 font-display text-2xl tracking-tight text-[#1c1917]">
+                          {member.nickname}
+                        </h3>
+                        {member.bio && (
+                          <p className="mt-1 max-w-md text-[#57534e]">{member.bio}</p>
+                        )}
+                        {yearbook.showCharacteristics && member.characteristics.length > 0 && (
+                          <div className={clsx('mt-3 flex flex-wrap gap-2', !portraitAndText && 'justify-center')}>
+                            {member.characteristics.map((c) => (
+                              <span
+                                key={c.title}
+                                className="rounded-md px-2 py-1 text-xs font-semibold"
+                                style={{
+                                  backgroundColor: chipBg,
+                                  color: brand,
+                                  border: `1px solid ${brand}`,
+                                }}
+                              >
+                                {c.title} × {c.count}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    {yearbook.showTributes && (
+                      <div className="mx-auto mt-4 max-w-lg space-y-3 text-start">
+                        {member.tributes.map((t, idx) => (
+                          <blockquote
+                            key={`${member.nickname}-${idx}`}
+                            className="px-3 py-2"
                             style={{
-                              backgroundColor: chipBg,
-                              color: brand,
-                              border: `1px solid ${brand}`,
+                              borderInlineStart: `4px solid ${brand}`,
+                              backgroundColor: theme === 'MODERN' ? '#f1f5f9' : '#f5f5f4',
                             }}
                           >
-                            {c.title} × {c.count}
-                          </span>
+                            <p className="whitespace-pre-wrap wrap-anywhere text-[#1c1917]">{t.text}</p>
+                            <footer className="mt-1 text-sm text-[#57534e]">— {t.writer}</footer>
+                          </blockquote>
                         ))}
                       </div>
                     )}
                   </div>
-                  {yearbook.showTributes && (
-                    <div className="mx-auto mt-4 max-w-lg space-y-3 text-left">
-                      {member.tributes.map((t, idx) => (
-                        <blockquote
-                          key={`${member.nickname}-${idx}`}
-                          className="px-3 py-2"
-                          style={{
-                            borderLeft: `4px solid ${brand}`,
-                            backgroundColor: theme === 'MODERN' ? '#f1f5f9' : '#f5f5f4',
-                          }}
-                        >
-                          <p className="whitespace-pre-wrap text-[#1c1917]">{t.text}</p>
-                          <footer className="mt-1 text-sm text-[#57534e]">— {t.writer}</footer>
-                        </blockquote>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
+                )
+              })}
             </div>
           </section>
         )}
@@ -311,55 +443,90 @@ function YearbookDocument({
               Memories
             </SectionHeading>
             <div className="mt-5 space-y-14">
-              {yearbook.memories.map((memory, idx) => (
-                <article key={idx} className="yearbook-block break-inside-avoid">
-                  {memory.imageUrls && memory.imageUrls.length > 0 && (
-                    <div className="space-y-3">
-                      {memory.imageUrls.map((url) => (
-                        <EncryptedImage
-                          key={url}
-                          url={url}
-                          cryptoKey={cryptoKey}
-                          alt=""
-                          className="mx-auto h-auto max-h-[32rem] w-auto max-w-2xl object-contain shadow-md"
-                        />
-                      ))}
-                    </div>
-                  )}
-                  <div className="mx-auto mt-4 max-w-lg text-center">
+              {yearbook.memories.map((memory, index) => {
+                const override = layouts.memoryOverrides?.[memory.id]
+                const storyFirst = (override ?? layouts.memories) === 'STORY_FIRST'
+                const compactComments = layouts.comments === 'COMPACT'
+                const photos = memory.imageUrls && memory.imageUrls.length > 0 && (
+                  <div className={clsx(storyFirst ? 'yearbook-memory-photos grid gap-3' : 'space-y-3')}>
+                    {memory.imageUrls.map((url, imageIndex) => (
+                      <EncryptedImage
+                        key={imageIndex}
+                        url={url}
+                        cryptoKey={cryptoKey}
+                        alt=""
+                        className="yearbook-block mx-auto h-auto max-h-[32rem] w-auto max-w-full object-contain shadow-md"
+                      />
+                    ))}
+                  </div>
+                )
+                const story = (
+                  <div className={clsx('max-w-lg wrap-anywhere', storyFirst ? 'mb-4 text-start' : 'mx-auto mt-4 text-center')}>
                     {memory.title && (
-                      <strong className="font-display text-xl text-[#1c1917]">{memory.title}</strong>
+                      <h3 className="font-display text-xl font-semibold text-[#1c1917]">{memory.title}</h3>
                     )}
                     <p className="mt-2 whitespace-pre-wrap text-[#1c1917]">{memory.body}</p>
                     <p className="mt-2 text-sm italic text-[#57534e]">— {memory.writer}</p>
                   </div>
-                  {memory.comments && memory.comments.length > 0 && (
-                    <div className="mx-auto mt-6 max-w-md space-y-5 border-t border-[#e7e5e4] pt-4">
-                      {memory.comments.map((comment, cIdx) => (
-                        <div key={cIdx} className="text-center text-sm">
-                          {comment.imageUrls && comment.imageUrls.length > 0 && (
-                            <div className="mb-2 space-y-2">
-                              {comment.imageUrls.map((url) => (
-                                <EncryptedImage
-                                  key={url}
-                                  url={url}
-                                  cryptoKey={cryptoKey}
-                                  alt=""
-                                  className="mx-auto h-auto max-h-64 w-auto max-w-[85%] object-contain shadow-sm"
-                                />
-                              ))}
-                            </div>
-                          )}
-                          {comment.text ? (
-                            <p className="whitespace-pre-wrap text-[#1c1917]">{comment.text}</p>
-                          ) : null}
-                          <p className="mt-0.5 italic text-[#57534e]">— {comment.writer}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </article>
-              ))}
+                )
+                return (
+                  <article key={memory.id} className={clsx(!storyFirst && !compactComments && 'yearbook-block')}>
+                    {onLayoutChange && (
+                      <div className="print:hidden mb-4 max-w-72 text-start">
+                        <LayoutChoice
+                          label={memory.title
+                            ? t('yearbookLayouts.memoryOverride', { title: memory.title })
+                            : t('yearbookLayouts.untitledMemoryOverride', { number: index + 1 })}
+                          options={MEMORY_LAYOUTS}
+                          value={override ?? layouts.memories}
+                          disabled={saving}
+                          onChange={(value) => onLayoutChange({
+                            ...layouts,
+                            memoryOverrides: updateOverride(layouts.memoryOverrides, memory.id, value),
+                          })}
+                          onReset={override ? () => onLayoutChange({
+                            ...layouts,
+                            memoryOverrides: updateOverride(layouts.memoryOverrides, memory.id, undefined),
+                          }) : undefined}
+                        />
+                      </div>
+                    )}
+                    {storyFirst ? <>{story}{photos}</> : <>{photos}{story}</>}
+                    {memory.comments && memory.comments.length > 0 && (
+                      <div className={clsx(
+                        'mx-auto mt-6 max-w-md border-t border-[#e7e5e4] pt-4',
+                        compactComments ? 'space-y-2' : 'space-y-5',
+                      )}>
+                        {memory.comments.map((comment, commentIndex) => (
+                          <div key={commentIndex} className={clsx(
+                            'yearbook-block wrap-anywhere text-sm',
+                            compactComments ? 'border-s-2 border-[#e7e5e4] ps-3 text-start' : 'text-center',
+                          )}>
+                            {comment.imageUrls && comment.imageUrls.length > 0 && (
+                              <div className="mb-2 space-y-2">
+                                {comment.imageUrls.map((url, imageIndex) => (
+                                  <EncryptedImage
+                                    key={imageIndex}
+                                    url={url}
+                                    cryptoKey={cryptoKey}
+                                    alt=""
+                                    className={clsx(
+                                      'h-auto object-contain shadow-sm',
+                                      compactComments ? 'max-h-24 max-w-full' : 'mx-auto max-h-64 max-w-[85%]',
+                                    )}
+                                  />
+                                ))}
+                              </div>
+                            )}
+                            {comment.text && <p className="whitespace-pre-wrap text-[#1c1917]">{comment.text}</p>}
+                            <p className="mt-0.5 italic text-[#57534e]">— {comment.writer}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                )
+              })}
               {yearbook.memories.length === 0 && (
                 <p className="text-center text-[#57534e]">No shared memories yet.</p>
               )}

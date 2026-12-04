@@ -73,7 +73,7 @@ class YearbookFlowTest {
                                 "privateTribute", false)),
                 200);
 
-        ApiClient.json(
+        String memoryId = ApiClient.json(
                 ApiClient.post(
                         bob.accessToken(),
                         "/api/teams/" + teamId + "/memories",
@@ -81,7 +81,7 @@ class YearbookFlowTest {
                                 "title", "First day",
                                 "bodyText", "We laughed until dusk.",
                                 "privateMemory", false)),
-                200);
+                200).get("id").toString();
 
         String topicId = ApiClient.json(
                         ApiClient.post(
@@ -135,6 +135,40 @@ class YearbookFlowTest {
         assertEquals("MODERN", yearbook.get("theme"));
         assertFalse(((List<?>) yearbook.get("members")).isEmpty());
         assertFalse(((List<?>) yearbook.get("memories")).isEmpty());
+
+        String yearbookPath = "/api/teams/" + teamId + "/yearbook";
+        String settingsPath = yearbookPath + "-settings";
+        Map<String, Object> layouts = Map.of(
+                "cover", "SPLIT",
+                "coverTitleColor", "#F6CE58",
+                "opening", "DEDICATION",
+                "profiles", "PORTRAIT_AND_TEXT",
+                "memories", "PHOTO_FIRST",
+                "comments", "COMPACT",
+                "profileOverrides", Map.of(bobMemberId, "CENTERED"),
+                "memoryOverrides", Map.of(memoryId, "STORY_FIRST"));
+        ApiClient.patch(alice.accessToken(), settingsPath, Map.of("layouts", layouts)).statusCode(200);
+        ApiClient.patch(alice.accessToken(), settingsPath, Map.of("dedication", "For our team")).statusCode(200);
+
+        var rendered = ApiClient.get(bob.accessToken(), yearbookPath).statusCode(200).extract().jsonPath();
+        assertEquals(layouts, rendered.getMap("layouts"));
+        assertEquals("For our team", rendered.getString("dedication"));
+        assertEquals(memoryId, rendered.getString("memories[0].id"));
+        assertEquals(bobMemberId, rendered.getString("members.find { it.nickname == 'Bobby' }.id"));
+
+        ApiClient.patch(alice.accessToken(), settingsPath,
+                Map.of("layouts", Map.of("memoryOverrides", Map.of(UUID.randomUUID().toString(), "STORY_FIRST"))))
+                .statusCode(400);
+        ApiClient.patch(alice.accessToken(), settingsPath,
+                Map.of("layouts", Map.of("coverTitleColor", "invalid")))
+                .statusCode(400);
+
+        ApiClient.patch(alice.accessToken(), settingsPath, Map.of("layouts", Map.of("memories", "PHOTO_FIRST")))
+                .statusCode(200);
+        var reset = ApiClient.get(bob.accessToken(), yearbookPath).statusCode(200).extract().jsonPath();
+        assertEquals("PHOTO_FIRST", reset.getString("layouts.memories"));
+        assertTrue(reset.getMap("layouts.memoryOverrides").isEmpty());
+        assertTrue(reset.getMap("layouts.profileOverrides").isEmpty());
     }
 
     @Test

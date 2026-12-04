@@ -4,6 +4,7 @@ import com.yaadbuzz.common.ApiException;
 import com.yaadbuzz.common.CursorPage;
 import com.yaadbuzz.common.CursorUtil;
 import com.yaadbuzz.domain.Invite;
+import com.yaadbuzz.domain.Memory;
 import com.yaadbuzz.domain.MediaAsset;
 import com.yaadbuzz.domain.Team;
 import com.yaadbuzz.domain.TeamMember;
@@ -12,6 +13,7 @@ import com.yaadbuzz.enums.InviteStatus;
 import com.yaadbuzz.enums.TeamRole;
 import com.yaadbuzz.enums.YearbookTheme;
 import com.yaadbuzz.mail.EmailService;
+import com.yaadbuzz.yearbook.YearbookLayouts;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -112,7 +114,8 @@ public class TeamService {
             Boolean showTributes,
             Boolean showCharacteristics,
             Boolean showMemories,
-            Boolean showAwards
+            Boolean showAwards,
+            YearbookLayouts layouts
     ) {
         accessService.requireTeamMember(teamId, user);
         Team team = accessService.requireTeam(teamId);
@@ -143,7 +146,32 @@ public class TeamService {
         if (showAwards != null) {
             team.yearbookShowAwards = showAwards;
         }
+        if (layouts != null) {
+            validateYearbookLayouts(teamId, layouts);
+            team.yearbookLayouts = layouts;
+        }
         return initializeTeamGraph(team);
+    }
+
+    private void validateYearbookLayouts(UUID teamId, YearbookLayouts layouts) {
+        if (layouts.coverTitleColor() != null && !layouts.coverTitleColor().matches("#[0-9a-fA-F]{6}")) {
+            throw ApiException.badRequest("Cover title color must be a six-digit hex color");
+        }
+        var profiles = layouts.profileOverrides();
+        var memories = layouts.memoryOverrides();
+        if (profiles.values().stream().anyMatch(value -> value == null)
+                || memories.values().stream().anyMatch(value -> value == null)) {
+            throw ApiException.badRequest("Layout overrides must specify a layout");
+        }
+        if (!profiles.isEmpty() && TeamMember.count(
+                "team.id = ?1 and deletedAt is null and id in ?2", teamId, profiles.keySet()) != profiles.size()) {
+            throw ApiException.badRequest("A profile layout refers to an unavailable profile");
+        }
+        if (!memories.isEmpty() && Memory.count(
+                "team.id = ?1 and deletedAt is null and privateMemory = false and id in ?2",
+                teamId, memories.keySet()) != memories.size()) {
+            throw ApiException.badRequest("A memory layout refers to an unavailable memory");
+        }
     }
 
     @Transactional

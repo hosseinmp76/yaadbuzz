@@ -13,6 +13,7 @@ import com.yaadbuzz.domain.User;
 import com.yaadbuzz.enums.TeamRole;
 import com.yaadbuzz.enums.YearbookTheme;
 import com.yaadbuzz.yearbook.YearbookContent;
+import com.yaadbuzz.yearbook.YearbookLayouts;
 import com.yaadbuzz.search.SearchService;
 import com.yaadbuzz.service.TopicService;
 import java.time.Instant;
@@ -258,6 +259,7 @@ public final class ApiDtos {
     }
 
     public record YearbookMemberType(
+            UUID id,
             String nickname,
             String bio,
             String avatarUrl,
@@ -270,6 +272,7 @@ public final class ApiDtos {
     }
 
     public record YearbookMemoryType(
+            UUID id,
             String title,
             String body,
             String writer,
@@ -300,6 +303,7 @@ public final class ApiDtos {
             boolean showCharacteristics,
             boolean showMemories,
             boolean showAwards,
+            YearbookLayouts layouts,
             List<YearbookMemberType> members,
             List<YearbookMemoryType> memories,
             List<YearbookTopicType> topics
@@ -321,8 +325,10 @@ public final class ApiDtos {
                     content.showCharacteristics(),
                     content.showMemories(),
                     content.showAwards(),
+                    content.layouts(),
                     content.members().stream()
                             .map(m -> new YearbookMemberType(
+                                    m.id(),
                                     m.nickname(),
                                     m.bio(),
                                     emptyToNull(m.avatarUrl()),
@@ -335,6 +341,7 @@ public final class ApiDtos {
                             .toList(),
                     content.memories().stream()
                             .map(m -> new YearbookMemoryType(
+                                    m.id(),
                                     m.title(),
                                     m.body(),
                                     m.writer(),

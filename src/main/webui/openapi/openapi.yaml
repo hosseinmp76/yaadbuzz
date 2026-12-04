@@ -63,6 +63,11 @@ components:
         count:
           type: integer
           format: int32
+    CommentLayout:
+      type: string
+      enum:
+      - SPACIOUS
+      - COMPACT
     CommentType:
       type: object
       properties:
@@ -124,6 +129,12 @@ components:
           type: string
         hasNext:
           type: boolean
+    CoverLayout:
+      type: string
+      enum:
+      - CENTERED
+      - PHOTO_LED
+      - SPLIT
     CreateInviteRequest:
       type: object
       properties:
@@ -256,6 +267,11 @@ components:
           type: string
         mimeType:
           type: string
+    MemoryLayout:
+      type: string
+      enum:
+      - PHOTO_FIRST
+      - STORY_FIRST
     MemoryType:
       type: object
       properties:
@@ -303,6 +319,12 @@ components:
           type: boolean
         telegram:
           type: boolean
+    OpeningLayout:
+      type: string
+      enum:
+      - ON_COVER
+      - DEDICATION
+      - PHOTO_AND_TEXT
     PendingInviteType:
       type: object
       properties:
@@ -316,6 +338,11 @@ components:
           $ref: "#/components/schemas/TeamRole"
         createdAt:
           $ref: "#/components/schemas/Instant"
+    ProfileLayout:
+      type: string
+      enum:
+      - CENTERED
+      - PORTRAIT_AND_TEXT
     RefreshRequest:
       type: object
       required:
@@ -498,6 +525,8 @@ components:
           type: boolean
         showAwards:
           type: boolean
+        layouts:
+          $ref: "#/components/schemas/YearbookLayouts"
     UpsertTeamMemberProfileRequest:
       type: object
       properties:
@@ -543,9 +572,34 @@ components:
           type: array
           items:
             type: string
+    YearbookLayouts:
+      type: object
+      properties:
+        cover:
+          $ref: "#/components/schemas/CoverLayout"
+        coverTitleColor:
+          type: string
+        opening:
+          $ref: "#/components/schemas/OpeningLayout"
+        profiles:
+          $ref: "#/components/schemas/ProfileLayout"
+        memories:
+          $ref: "#/components/schemas/MemoryLayout"
+        comments:
+          $ref: "#/components/schemas/CommentLayout"
+        profileOverrides:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/ProfileLayout"
+        memoryOverrides:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/MemoryLayout"
     YearbookMemberType:
       type: object
       properties:
+        id:
+          $ref: "#/components/schemas/UUID"
         nickname:
           type: string
         bio:
@@ -563,6 +617,8 @@ components:
     YearbookMemoryType:
       type: object
       properties:
+        id:
+          $ref: "#/components/schemas/UUID"
         title:
           type: string
         body:
@@ -641,6 +697,8 @@ components:
           type: boolean
         showAwards:
           type: boolean
+        layouts:
+          $ref: "#/components/schemas/YearbookLayouts"
         members:
           type: array
           items:

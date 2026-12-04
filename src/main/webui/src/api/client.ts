@@ -17,6 +17,7 @@ import type {
   Tribute,
   User,
   Yearbook,
+  YearbookLayouts,
 } from './types'
 
 async function apiFetch<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
@@ -94,6 +95,7 @@ export const api = {
       showCharacteristics?: boolean | null
       showMemories?: boolean | null
       showAwards?: boolean | null
+      layouts?: YearbookLayouts
     },
   ) =>
     unwrap(
@@ -109,6 +111,7 @@ export const api = {
           showCharacteristics: body.showCharacteristics ?? undefined,
           showMemories: body.showMemories ?? undefined,
           showAwards: body.showAwards ?? undefined,
+          layouts: body.layouts,
         },
       }),
     ) as Promise<Team>,

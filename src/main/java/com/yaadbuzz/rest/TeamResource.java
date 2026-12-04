@@ -130,7 +130,8 @@ public class TeamResource {
                 request.showTributes(),
                 request.showCharacteristics(),
                 request.showMemories(),
-                request.showAwards()));
+                request.showAwards(),
+                request.layouts()));
     }
 
     @GET

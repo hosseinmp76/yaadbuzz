@@ -68,6 +68,7 @@ export type Topic = Req<S['TopicType'], 'id' | 'teamId' | 'title'>
 export type TopicStanding = Req<S['TopicStandingType'], 'nominee' | 'score'>
 export type Characteristic = Req<S['CharacteristicType'], 'id' | 'teamMemberId' | 'title' | 'count'>
 export type SearchHit = Req<S['SearchHitType'], 'type' | 'id' | 'title' | 'snippet'>
+export type YearbookLayouts = S['YearbookLayouts']
 export type Yearbook = Req<
   S['YearbookType'],
   | 'teamId'

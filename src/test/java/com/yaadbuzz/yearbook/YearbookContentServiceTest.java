@@ -51,7 +51,8 @@ class YearbookContentServiceTest {
                 true,
                 false,
                 true,
-                false);
+                false,
+                null);
 
         YearbookContent content = yearbookContentService.loadForTeam(team.id, user);
 
@@ -59,6 +60,7 @@ class YearbookContentServiceTest {
         assertEquals("A night to remember", content.subtitle());
         assertEquals("For everyone who showed up.", content.dedication());
         assertEquals("SCRAPBOOK", content.theme());
+        assertEquals(YearbookLayouts.DEFAULT, content.layouts());
         assertEquals("#B45309", content.brandColor());
         assertTrue(content.showMembers());
         assertTrue(content.showTributes());

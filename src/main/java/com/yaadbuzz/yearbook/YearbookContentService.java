@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.hibernate.Hibernate;
 
 @ApplicationScoped
@@ -58,6 +59,7 @@ public class YearbookContentService {
             List<Characteristic> characteristics = Characteristic.list(
                     "teamMember.id = ?1 order by count desc", m.id);
             return new YearbookContent.Member(
+                    m.id,
                     m.nickname,
                     m.bio == null ? "" : m.bio,
                     m.avatar == null ? "" : m.avatar.url,
@@ -108,6 +110,7 @@ public class YearbookContentService {
                             ? List.of()
                             : m.pictures.stream().map(a -> a.url).toList();
                     return new YearbookContent.Memory(
+                            m.id,
                             m.title == null ? "" : m.title,
                             m.bodyText,
                             m.writer.nickname,
@@ -128,6 +131,11 @@ public class YearbookContentService {
                 ? team.yearbookSubtitle.trim()
                 : team.name;
 
+        YearbookLayouts layouts = team.yearbookLayouts == null ? YearbookLayouts.DEFAULT
+                : team.yearbookLayouts.forVisibleContent(
+                        memberViews.stream().map(YearbookContent.Member::id).collect(Collectors.toSet()),
+                        memoryViews.stream().map(YearbookContent.Memory::id).collect(Collectors.toSet()));
+
         return new YearbookContent(
                 team.id,
                 team.name,
@@ -144,6 +152,7 @@ public class YearbookContentService {
                 team.yearbookShowCharacteristics,
                 team.yearbookShowMemories,
                 team.yearbookShowAwards,
+                layouts,
                 memberViews,
                 memoryViews,
                 topicViews);

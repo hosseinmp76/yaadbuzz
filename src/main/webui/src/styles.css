@@ -179,3 +179,41 @@
     opacity: 1 !important;
   }
 }
+
+.yearbook-cover-title--custom {
+  color: var(--yb-cover-title);
+}
+
+.yearbook-cover--photo-led > img {
+  max-height: 45vh;
+}
+
+.yearbook-profile--portrait {
+  display: grid;
+  grid-template-columns: minmax(0, min(28%, 10rem)) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(0.75rem, 3vw, 2rem);
+  text-align: start;
+}
+
+.yearbook-memory-photos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+@media screen and (min-width: 640px), print {
+  .yearbook-cover--split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    text-align: start;
+  }
+}
+
+@media print {
+  .yearbook-cover .yearbook-cover-title--custom {
+    color: var(--yb-cover-title) !important;
+  }
+
+  .yearbook-opening {
+    min-height: 80vh;
+    break-after: page;
+  }
+}

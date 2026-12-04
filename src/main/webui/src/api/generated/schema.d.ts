@@ -2883,6 +2883,8 @@ export interface components {
             /** Format: int32 */
             count?: number;
         };
+        /** @enum {string} */
+        CommentLayout: "SPACIOUS" | "COMPACT";
         CommentType: {
             id?: components["schemas"]["UUID"];
             memoryId?: components["schemas"]["UUID"];
@@ -2911,6 +2913,8 @@ export interface components {
             nextCursor?: string;
             hasNext?: boolean;
         };
+        /** @enum {string} */
+        CoverLayout: "CENTERED" | "PHOTO_LED" | "SPLIT";
         CreateInviteRequest: {
             role?: components["schemas"]["TeamRole"];
             /** Format: int32 */
@@ -2979,6 +2983,8 @@ export interface components {
             url?: string;
             mimeType?: string;
         };
+        /** @enum {string} */
+        MemoryLayout: "PHOTO_FIRST" | "STORY_FIRST";
         MemoryType: {
             id?: components["schemas"]["UUID"];
             teamId?: components["schemas"]["UUID"];
@@ -3001,6 +3007,8 @@ export interface components {
             github?: boolean;
             telegram?: boolean;
         };
+        /** @enum {string} */
+        OpeningLayout: "ON_COVER" | "DEDICATION" | "PHOTO_AND_TEXT";
         PendingInviteType: {
             id?: components["schemas"]["UUID"];
             teamId?: components["schemas"]["UUID"];
@@ -3008,6 +3016,8 @@ export interface components {
             role?: components["schemas"]["TeamRole"];
             createdAt?: components["schemas"]["Instant"];
         };
+        /** @enum {string} */
+        ProfileLayout: "CENTERED" | "PORTRAIT_AND_TEXT";
         RefreshRequest: {
             refreshToken: string;
         };
@@ -3097,6 +3107,7 @@ export interface components {
             showCharacteristics?: boolean;
             showMemories?: boolean;
             showAwards?: boolean;
+            layouts?: components["schemas"]["YearbookLayouts"];
         };
         UpsertTeamMemberProfileRequest: {
             nickname?: string;
@@ -3123,7 +3134,22 @@ export interface components {
             writer?: string;
             imageUrls?: string[];
         };
+        YearbookLayouts: {
+            cover?: components["schemas"]["CoverLayout"];
+            coverTitleColor?: string;
+            opening?: components["schemas"]["OpeningLayout"];
+            profiles?: components["schemas"]["ProfileLayout"];
+            memories?: components["schemas"]["MemoryLayout"];
+            comments?: components["schemas"]["CommentLayout"];
+            profileOverrides?: {
+                [key: string]: components["schemas"]["ProfileLayout"];
+            };
+            memoryOverrides?: {
+                [key: string]: components["schemas"]["MemoryLayout"];
+            };
+        };
         YearbookMemberType: {
+            id?: components["schemas"]["UUID"];
             nickname?: string;
             bio?: string;
             avatarUrl?: string;
@@ -3131,6 +3157,7 @@ export interface components {
             tributes?: components["schemas"]["YearbookTributeType"][];
         };
         YearbookMemoryType: {
+            id?: components["schemas"]["UUID"];
             title?: string;
             body?: string;
             writer?: string;
@@ -3168,6 +3195,7 @@ export interface components {
             showCharacteristics?: boolean;
             showMemories?: boolean;
             showAwards?: boolean;
+            layouts?: components["schemas"]["YearbookLayouts"];
             members?: components["schemas"]["YearbookMemberType"][];
             memories?: components["schemas"]["YearbookMemoryType"][];
             topics?: components["schemas"]["YearbookTopicType"][];

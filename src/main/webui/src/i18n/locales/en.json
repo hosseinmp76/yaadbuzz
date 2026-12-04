@@ -381,6 +381,37 @@
     "open": "Open",
     "loading": "Loading…"
   },
+  "yearbookLayouts": {
+    "edit": "Edit layouts",
+    "cover": "Cover",
+    "opening": "Opening page",
+    "coverTitleColor": "Cover title color",
+    "profiles": "Profiles",
+    "memories": "Memories",
+    "comments": "Memory comments",
+    "useThemeColor": "Use theme color",
+    "matchSection": "Match section",
+    "profileOverride": "Layout for {{name}}",
+    "memoryOverride": "Layout for “{{title}}”",
+    "untitledMemoryOverride": "Layout for memory {{number}}",
+    "previewHint": "Choose layouts and see them in the book below. For a single profile or memory, use the picker beside it. Opening pages use the dedication from Yearbook settings.",
+    "save": "Save layouts",
+    "cancel": "Cancel",
+    "saveFailed": "Could not save yearbook layouts.",
+    "choices": {
+      "CENTERED": "Centered",
+      "PHOTO_LED": "Photo-led",
+      "SPLIT": "Photo beside title",
+      "ON_COVER": "Dedication on cover",
+      "DEDICATION": "Dedication page",
+      "PHOTO_AND_TEXT": "Photo and dedication page",
+      "PORTRAIT_AND_TEXT": "Portrait beside text",
+      "PHOTO_FIRST": "Photos first",
+      "STORY_FIRST": "Story first with photo gallery",
+      "SPACIOUS": "Spacious",
+      "COMPACT": "Compact"
+    }
+  },
   "team": {
     "fallbackTitle": "Team",
     "back": "← Back",

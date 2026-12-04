@@ -2,6 +2,7 @@ package com.yaadbuzz.rest.dto;
 
 import com.yaadbuzz.enums.TeamRole;
 import com.yaadbuzz.enums.YearbookTheme;
+import com.yaadbuzz.yearbook.YearbookLayouts;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -34,7 +35,8 @@ public final class ApiRequests {
             Boolean showTributes,
             Boolean showCharacteristics,
             Boolean showMemories,
-            Boolean showAwards
+            Boolean showAwards,
+            YearbookLayouts layouts
     ) {
     }
 

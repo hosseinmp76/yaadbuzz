@@ -20,6 +20,7 @@ public record YearbookContent(
         boolean showCharacteristics,
         boolean showMemories,
         boolean showAwards,
+        YearbookLayouts layouts,
         List<Member> members,
         List<Memory> memories,
         List<Topic> topics
@@ -29,6 +30,7 @@ public record YearbookContent(
     public record Tribute(String text, String writer) {}
 
     public record Member(
+            UUID id,
             String nickname,
             String bio,
             String avatarUrl,
@@ -46,6 +48,7 @@ public record YearbookContent(
     public record Comment(String text, String writer, List<String> imageUrls) {}
 
     public record Memory(
+            UUID id,
             String title,
             String body,
             String writer,

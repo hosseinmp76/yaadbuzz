@@ -1229,12 +1229,12 @@ function YearbookTab({
     }
   }
 
-  async function openYearbookPreview() {
+  async function openYearbookPreview(editLayouts = false) {
     setSaving(true)
     try {
       const ok = await saveCustomization(false)
       if (!ok) return
-      void navigate(`/teams/${teamId}/yearbook`)
+      void navigate(`/teams/${teamId}/yearbook${editLayouts ? '?layouts=edit' : ''}`)
     } finally {
       setSaving(false)
     }
@@ -1269,13 +1269,16 @@ function YearbookTab({
         </h2>
         <p className="text-muted">{t('team.viewPrintHint')}</p>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={openYearbookPreview} disabled={saving}>
+          <Button onClick={() => void openYearbookPreview()} disabled={saving}>
             <BookOpenText size={18} />
             {t('team.openYearbook')}
           </Button>
-          <Button variant="secondary" onClick={openYearbookPreview} disabled={saving}>
+          <Button variant="secondary" onClick={() => void openYearbookPreview()} disabled={saving}>
             <Printer size={18} />
             {t('team.printReady')}
+          </Button>
+          <Button variant="secondary" onClick={() => void openYearbookPreview(true)} disabled={saving}>
+            {t('yearbookLayouts.edit')}
           </Button>
         </div>
       </section>
