@@ -8,7 +8,7 @@ Companion agent context: [`../AGENTS.md`](../AGENTS.md).
 
 | Tool | Notes |
 |---|---|
-| Java **27** | Required by Maven Enforcer; native builds target Java **25** for the builder image |
+| Java **25** | Compilation target for JVM and native builds; Maven Enforcer accepts build JDKs **25–27** |
 | Node.js **24.x LTS** | Via [nvm](https://github.com/nvm-sh/nvm); Quinoa can also install Node automatically |
 | Docker + Compose | Postgres, Elasticsearch, MinIO; also used for full-stack and image builds |
 | Maven Wrapper | Use `./mvnw` from the repo root (no global Maven required) |
@@ -22,13 +22,37 @@ nvm use --lts
 
 ## Infrastructure (always needed for local app runs)
 
-The backend uses **Quarkus 4.0.0.Beta1**, a prerelease. See the
+The backend uses **Quarkus 4.0.1**, the latest stable release checked on
+2026-11-29. See the
 [Quarkus 4 migration guide](https://github.com/quarkusio/quarkus/wiki/Migration-Guide-4.0).
 PostgreSQL 16 meets the new default database requirement. Hibernate batch fetching
 uses `quarkus.hibernate-orm.fetch.batch-size` (the old property was removed).
-Quinoa is updated to 2.9.2 to avoid its older reference to the removed
-`DevServicesResultBuildItem.RunningDevService` API. Native runtime Dockerfiles
+Quinoa **4.0.1** and Logging Sentry **4.0.0** use their Quarkus 4 release lines.
+Native runtime Dockerfiles
 use UBI 10 to match Quarkus 4's native builder.
+
+### JPMS status (2026-11-29)
+
+The [Quarkus 4 overview](https://quarkus.io/quarkus4/) advertises native JPMS
+support, but the [modularity working group](https://github.com/quarkusio/quarkus/discussions/53223)
+still describes full application modularity and jlink packaging as work in progress.
+The [4.0 release announcement](https://quarkus.io/blog/quarkus-4-0-released/)
+identifies Vert.x 5 as modular; it does not document converting an entire Quarkus
+application to named modules. The released
+[4.0.1 packaging configuration](https://github.com/quarkusio/quarkus/blob/4.0.1/core/deployment/src/main/java/io/quarkus/deployment/pkg/PackageConfig.java)
+lists fast-jar, aot-jar, uber-jar, mutable-jar and legacy-jar, without a JPMS
+packaging mode.
+
+Yaadbuzz therefore continues to use the standard fast-jar JVM packaging and the
+existing GraalVM/Mandrel native profile. There is no verified end-to-end JPMS
+configuration for this project's CDI/Panache/Quinoa stack, so no
+`module-info.java` or module-path launcher is added. GraalVM native compilation,
+jlink runtime trimming and JPMS application encapsulation are different features;
+the word “native” in the overview is not evidence of modular native-image support.
+Revisit application modularization when the supported build, dev/test and launch
+workflow is documented for the released Quarkus version.
+
+### Local infrastructure
 
 Start dependencies (not the app itself):
 

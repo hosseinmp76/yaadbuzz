@@ -54,7 +54,7 @@ if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
     ./mvnw clean -DskipTests package -Dnative -Dquarkus.native.container-build=true
     echo "==> Building native image ${LOCAL_IMAGE}"
     ./mvnw quarkus:image-build \
-      -Dquarkus.package.type=native \
+      -Dnative \
       -Dquarkus.native.container-build=true \
       -Dquarkus.container-image.group=hosseinmp762 \
       -Dquarkus.container-image.name="${IMAGE_NAME}" \
