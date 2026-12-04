@@ -99,13 +99,15 @@ Vite’s managed port is **3000** (`quarkus.quinoa.dev-server.port`). Prefer usi
 
 Frontend domain calls use OpenAPI-generated types (`openapi-typescript` + `openapi-fetch`) under `src/main/webui/src/api/`.
 
-After changing backend REST APIs (Quarkus must be running):
+After changing backend REST APIs, regenerate the schema and TypeScript declarations from the current checkout. The script builds the backend for schema export without launching the app or its services.
 
 ```bash
-./mvnw -Popenapi-codegen generate-sources
-# or:
-cd src/main/webui && npm run openapi:generate
+npm --prefix src/main/webui ci    # first time or after lockfile changes
+./development/openapi.sh --write
+./development/openapi.sh --check  # compares both files without overwriting either
 ```
+
+Pass `-o` after the mode to use cached Maven dependencies. To regenerate from an already running backend, use `npm --prefix src/main/webui run openapi:generate`.
 
 - Schema snapshot: `src/main/webui/openapi/openapi.yaml`
 - Generated paths/schemas: `src/main/webui/src/api/generated/schema.d.ts`
@@ -158,8 +160,8 @@ Use this when you want Vite’s own UI on port 3000, or to iterate on frontend t
 **Terminal 1 — backend** (infra already up):
 
 ```bash
-`source "$HOME/.sdkman/bin/sdkman-init.sh"
-./mvnw quarkus:dev -Dquarkus.quinoa.dev-server.enabled=false`
+source "$HOME/.sdkman/bin/sdkman-init.sh"
+./mvnw quarkus:dev -Dquarkus.quinoa.ui-dir=target/no-webui
 ```
 
 Quarkus serves APIs on http://localhost:8080 with Java live reload. Disabling Quinoa’s managed Vite server frees port 3000 and avoids two competing frontends.
@@ -188,7 +190,7 @@ npm run build      # production assets → dist/ (also produced by Quarkus packa
 ### Option C — Backend only (no UI work)
 
 ```bash
-./mvnw quarkus:dev -Dquarkus.quinoa.enabled=false
+./mvnw quarkus:dev -Dquarkus.quinoa.ui-dir=target/no-webui
 ```
 
 Hit Swagger UI on 8080. Useful for API-focused work.

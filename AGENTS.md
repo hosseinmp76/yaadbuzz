@@ -1,6 +1,6 @@
 # AGENTS.md — Yaadbuzz agent context
 
-Guidance for AI coding agents working in this repository. For human-oriented local setup, build, deploy, and tree details, see [`development/development.md`](development/development.md).
+Start with the [change guide](development/change-guide.md) for feature entry points, cross-layer edits, and focused checks. See the [development guide](development/development.md) for local setup and deployment.
 
 ## What this project is
 
@@ -68,14 +68,14 @@ Frontend lives in `src/main/webui/src/` (pages, components, theme, OpenAPI-typed
 
 Swagger: `/q/swagger-ui` (Bearer JWT).
 
-After REST API changes: regenerate TS types (Quarkus must be up):
+Regenerate the API snapshot and frontend types after changing a route or DTO. This needs a JDK and installed frontend dependencies:
 
 ```bash
-./mvnw -Popenapi-codegen generate-sources
-# or: cd src/main/webui && npm run openapi:generate
+./development/openapi.sh --write
+./development/openapi.sh --check
 ```
 
-Writes `src/main/webui/openapi/openapi.yaml` and `src/main/webui/src/api/generated/schema.d.ts`.
+The checked-in outputs are `src/main/webui/openapi/openapi.yaml` and `src/main/webui/src/api/generated/schema.d.ts`.
 
 ## Dev / test conventions agents must respect
 
@@ -93,18 +93,6 @@ Writes `src/main/webui/openapi/openapi.yaml` and `src/main/webui/src/api/generat
 7. **Frontend design:** Keep brand-forward UI; themes use CSS variables. Avoid generic purple-on-white / Inter-default looks unless matching an existing screen.
 8. **Commits / PRs:** Only when the user asks. Follow repo git/PR user rules.
 
-## Where to start with a change
-
-| Change | Owning code | Verification |
-|---|---|---|
-| Team access, contributions, or invites | `rest/TeamResource`, `service/AccessService`, and the domain services | Add assertions for the member who may act and a member who may not |
-| Shared yearbook, chapters, or private keepsakes | `yearbook/`, `rest/YearbookResource`, and `YearbookPage.tsx` | Compare the shared preview and PDF with a personal copy. Verify private data with a second member session |
-| Agent discovery or REST integrations | `agent/AgentHttpSupport`, `rest/AgentDiscoveryResource`, and `webui/src/agent/webmcp.ts` | Check the public metadata, the authenticated API, and signed-out browser tool availability |
-
-- Run `./development/test-backend.sh` when the working tree contains a local `.env`. It tests a temporary copy using disposable services. Pass `-Dtest=YearbookFlowTest` to run only that class.
-- Treat browser tools as an API surface. Register account tools only for signed-in sessions, use the same REST authorization as the UI, and keep personal keepsakes, private tributes, tokens, and encryption keys out of tool responses.
-- Keep [agent-facing discovery and OpenAPI](development/development.md#integration-checks-for-agents) in sync when changing routes or supported operations.
-
 ## Preferred local commands
 
 ```bash
@@ -112,11 +100,11 @@ source "$HOME/.sdkman/bin/sdkman-init.sh"
 nvm use --lts
 docker compose up -d postgres elasticsearch minio minio-init
 ./mvnw quarkus:dev          # backend + Quinoa Vite HMR on :8080
-./mvnw test
-cd src/main/webui && npm run lint
+./development/test-backend.sh
+npm --prefix src/main/webui run lint
 ```
 
-Separate frontend (Vite on :3000) requires Quarkus with Quinoa’s managed dev server disabled — see `development/development.md`.
+See [separate frontend setup](development/development.md#option-b--backend-and-frontend-separately) to run Vite on port 3000 alongside Quarkus.
 
 ## What not to break casually
 
