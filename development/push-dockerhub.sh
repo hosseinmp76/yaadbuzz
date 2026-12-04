@@ -2,7 +2,7 @@
 # Build the Yaadbuzz image (JVM or native) and push it to Docker Hub.
 #
 # Usage (from repo root):
-#   export DOCKERHUB_USER=youruser   # required: Docker Hub user or org
+#   export DOCKERHUB_USER=youruser   # optional: defaults to hosseinmp762
 #   export IMAGE_TAG=1.0.0-SNAPSHOT  # optional
 #   ./development/push-dockerhub.sh
 #
@@ -12,7 +12,7 @@
 #   # or:
 #   ./development/push-dockerhub.sh --native
 #
-# Optional: SKIP_BUILD=1 to only tag/push an image that already exists locally.
+# Optional: SKIP_BUILD=1 to push an image that already exists locally.
 set -euo pipefail
 
 NATIVE="${NATIVE:-0}"
@@ -38,35 +38,23 @@ IMAGE_NAME="${IMAGE_NAME:-yaadbuzz}"
 IMAGE_TAG="${IMAGE_TAG:-1.0.0-SNAPSHOT}"
 # Quinoa passes this to Vite, which embeds the image tag in the site footer.
 export VITE_APP_VERSION="${IMAGE_TAG}"
-LOCAL_IMAGE="hosseinmp762/${IMAGE_NAME}:${IMAGE_TAG}"
-
-if [[ -z "${DOCKERHUB_USER}" ]]; then
-  echo "Set DOCKERHUB_USER to your Docker Hub username or organization." >&2
-  exit 1
-fi
+LOCAL_IMAGE="${DOCKERHUB_USER}/${IMAGE_NAME}:${IMAGE_TAG}"
 
 if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
+  goals=(package)
+  native_args=()
   if [[ "${NATIVE}" == "1" ]]; then
-    echo "==> Building native executable (in a GraalVM builder container)"
-    # clean: the native profile compiles to a different bytecode release than
-    # the default build, and Maven's incremental compiler won't recompile
-    # already-up-to-date classes, silently keeping the wrong release.
-    ./mvnw clean -DskipTests package -Dnative -Dquarkus.native.container-build=true
-    echo "==> Building native image ${LOCAL_IMAGE}"
-    ./mvnw quarkus:image-build \
-      -Dnative \
-      -Dquarkus.native.container-build=true \
-      -Dquarkus.container-image.group=hosseinmp762 \
-      -Dquarkus.container-image.name="${IMAGE_NAME}" \
-      -Dquarkus.container-image.tag="${IMAGE_TAG}"
-  else
-    echo "==> Building ${LOCAL_IMAGE}"
-    ./mvnw -DskipTests package
-    ./mvnw quarkus:image-build \
-      -Dquarkus.container-image.group=hosseinmp762 \
-      -Dquarkus.container-image.name="${IMAGE_NAME}" \
-      -Dquarkus.container-image.tag="${IMAGE_TAG}"
+    # Start fresh when switching between JVM and native packaging.
+    goals=(clean package)
+    native_args=(-Dnative -Dquarkus.native.container-build=true)
   fi
+
+  echo "==> Building ${LOCAL_IMAGE}"
+  ./mvnw "${goals[@]}" -DskipTests "${native_args[@]}" \
+    -Dquarkus.container-image.build=true \
+    -Dquarkus.container-image.group="${DOCKERHUB_USER}" \
+    -Dquarkus.container-image.name="${IMAGE_NAME}" \
+    -Dquarkus.container-image.tag="${IMAGE_TAG}"
 fi
 
 if ! docker image inspect "${LOCAL_IMAGE}" >/dev/null 2>&1; then
