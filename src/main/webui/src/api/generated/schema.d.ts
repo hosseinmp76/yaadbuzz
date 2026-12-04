@@ -221,6 +221,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agent-guide.md": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Agent workflows for Yaadbuzz */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/markdown; charset=UTF-8": unknown;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/change-password": {
         parameters: {
             query?: never;
@@ -2520,6 +2556,61 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/teams/{id}/yearbook/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the shared yearbook outline
+         * @description Requires team membership. Returns the title, ordered visible sections, item counts, and memory chapter names without individual contributions or personal keepsake data.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["schemas"]["UUID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["YearbookOutline"];
+                    };
+                };
+                /** @description Not Authorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Allowed */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/teams/{teamId}/yearbook/editorial": {
         parameters: {
             query?: never;
@@ -3144,6 +3235,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/llms.txt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public index of agent documentation */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain; charset=UTF-8": unknown;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/robots.txt": {
         parameters: {
             query?: never;
@@ -3575,6 +3702,22 @@ export interface components {
             writer?: string;
             imageUrls?: string[];
             comments?: components["schemas"]["YearbookCommentType"][];
+        };
+        YearbookOutline: {
+            teamId?: components["schemas"]["UUID"];
+            title?: string;
+            sections?: components["schemas"]["YearbookOutlineSection"][];
+            memoryChapters?: components["schemas"]["YearbookOutlineChapter"][];
+        };
+        YearbookOutlineChapter: {
+            title?: string;
+            /** Format: int32 */
+            memoryCount?: number;
+        };
+        YearbookOutlineSection: {
+            type?: components["schemas"]["Section"];
+            /** Format: int32 */
+            itemCount?: number;
         };
         YearbookStandingType: {
             nickname?: string;

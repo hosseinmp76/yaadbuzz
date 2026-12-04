@@ -753,6 +753,37 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/YearbookCommentType"
+    YearbookOutline:
+      type: object
+      properties:
+        teamId:
+          $ref: "#/components/schemas/UUID"
+        title:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/YearbookOutlineSection"
+        memoryChapters:
+          type: array
+          items:
+            $ref: "#/components/schemas/YearbookOutlineChapter"
+    YearbookOutlineChapter:
+      type: object
+      properties:
+        title:
+          type: string
+        memoryCount:
+          type: integer
+          format: int32
+    YearbookOutlineSection:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/Section"
+        itemCount:
+          type: integer
+          format: int32
     YearbookStandingType:
       type: object
       properties:
@@ -922,6 +953,16 @@ paths:
           content:
             application/json:
               schema: {}
+  /agent-guide.md:
+    get:
+      summary: Agent workflows for Yaadbuzz
+      tags:
+      - Agent discovery
+      responses:
+        "200":
+          description: OK
+          content:
+            text/markdown; charset=UTF-8: {}
   /api/auth/change-password:
     post:
       summary: Change password while authenticated
@@ -2115,6 +2156,34 @@ paths:
       security:
       - SecurityScheme:
         - user
+  /api/teams/{id}/yearbook/outline:
+    get:
+      summary: Read the shared yearbook outline
+      description: "Requires team membership. Returns the title, ordered visible sections,\
+        \ item counts, and memory chapter names without individual contributions or\
+        \ personal keepsake data."
+      tags:
+      - Teams
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/YearbookOutline"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      security:
+      - SecurityScheme:
+        - user
   /api/teams/{teamId}/yearbook/editorial:
     put:
       summary: "Save yearbook sections, chapters, and editorial selections"
@@ -2461,6 +2530,16 @@ paths:
           description: OK
           content:
             text/markdown; charset=UTF-8: {}
+  /llms.txt:
+    get:
+      summary: Public index of agent documentation
+      tags:
+      - Agent discovery
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain; charset=UTF-8: {}
   /robots.txt:
     get:
       summary: Robots exclusion file

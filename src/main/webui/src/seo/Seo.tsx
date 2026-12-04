@@ -13,7 +13,7 @@ type SeoProps = {
 }
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
-  let el = document.head.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null
+  let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
   if (!el) {
     el = document.createElement('meta')
     el.setAttribute(attr, key)
@@ -23,7 +23,7 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
 }
 
 function upsertLink(rel: string, href: string) {
-  let el = document.head.querySelector(`link[rel="${rel}"]`) as HTMLLinkElement | null
+  let el = document.head.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`)
   if (!el) {
     el = document.createElement('link')
     el.rel = rel

@@ -90,6 +90,7 @@ public class SeoResource {
                 Allow: /login
                 Allow: /register
                 Allow: /LICENSE.txt
+                Allow: /q/openapi
 
                 Disallow: /app
                 Disallow: /preferences

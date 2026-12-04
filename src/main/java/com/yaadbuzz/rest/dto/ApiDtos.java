@@ -288,6 +288,40 @@ public final class ApiDtos {
     public record YearbookTopicType(UUID id, String title, List<YearbookStandingType> standings) {
     }
 
+    public record YearbookOutlineChapter(String title, int memoryCount) {
+    }
+
+    public record YearbookOutlineSection(YearbookEditorial.Section type, int itemCount) {
+    }
+
+    public record YearbookOutline(
+            UUID teamId,
+            String title,
+            List<YearbookOutlineSection> sections,
+            List<YearbookOutlineChapter> memoryChapters
+    ) {
+        public static YearbookOutline from(YearbookContent content) {
+            List<YearbookOutlineSection> sections = content.structure().sections().stream()
+                    .filter(section -> switch (section) {
+                        case MEMBERS -> content.showMembers();
+                        case MEMORIES -> content.showMemories();
+                        case AWARDS -> content.showAwards();
+                    })
+                    .map(section -> new YearbookOutlineSection(section, switch (section) {
+                        case MEMBERS -> content.members().size();
+                        case MEMORIES -> content.memories().size();
+                        case AWARDS -> content.topics().size();
+                    }))
+                    .toList();
+            List<YearbookOutlineChapter> chapters = content.showMemories()
+                    ? content.structure().chapters().stream()
+                        .map(chapter -> new YearbookOutlineChapter(chapter.title(), chapter.memoryIds().size()))
+                        .toList()
+                    : List.of();
+            return new YearbookOutline(content.teamId(), content.title(), sections, chapters);
+        }
+    }
+
     public record YearbookType(
             UUID teamId,
             String orgName,

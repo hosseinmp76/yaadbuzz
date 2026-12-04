@@ -23,6 +23,11 @@ function readStored(): StoredAuth | null {
   }
 }
 
+export function getStoredUserId(): string | null {
+  const stored = readStored()
+  return stored?.accessToken ? stored.user?.userId ?? null : null
+}
+
 export function getAccessToken(): string | null {
   return readStored()?.accessToken ?? null
 }

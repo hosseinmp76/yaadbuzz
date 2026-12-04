@@ -10,8 +10,11 @@ export default tseslint.config(
     ignores: ['dist/**', 'node_modules/**', 'eslint.config.js', 'src/api/generated/**'],
   },
   js.configs.recommended,
-  ...tseslint.configs.recommended,
-  ...tseslint.configs.recommendedTypeChecked,
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { globals: globals.node },
+  },
+  ...tseslint.configs.recommendedTypeChecked.map(config => ({ ...config, files: ['**/*.{ts,tsx}'] })),
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
@@ -21,9 +24,7 @@ export default tseslint.config(
         ...globals.node,
       },
       parserOptions: {
-        projectService: {
-          allowDefaultProject: ['vite.config.ts'],
-        },
+        projectService: true,
         tsconfigRootDir: import.meta.dirname,
         ecmaFeatures: { jsx: true },
       },

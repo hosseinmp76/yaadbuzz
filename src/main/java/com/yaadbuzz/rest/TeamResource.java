@@ -12,6 +12,7 @@ import com.yaadbuzz.rest.dto.ApiDtos.TeamMemberType;
 import com.yaadbuzz.rest.dto.ApiDtos.TeamType;
 import com.yaadbuzz.rest.dto.ApiDtos.TopicType;
 import com.yaadbuzz.rest.dto.ApiDtos.TributeType;
+import com.yaadbuzz.rest.dto.ApiDtos.YearbookOutline;
 import com.yaadbuzz.rest.dto.ApiDtos.YearbookType;
 import com.yaadbuzz.rest.dto.ApiRequests.CreateInviteRequest;
 import com.yaadbuzz.rest.dto.ApiRequests.CreateMemoryRequest;
@@ -46,6 +47,7 @@ import java.util.List;
 import java.util.UUID;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
+import org.jboss.resteasy.reactive.RestResponse;
 
 @Path("/api/teams")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -290,5 +292,17 @@ public class TeamResource {
     @Operation(summary = "Assembled yearbook for online viewing")
     public YearbookType yearbook(@PathParam("id") UUID id) {
         return YearbookType.from(yearbookContentService.loadForTeam(id, currentUserService.requireUser()));
+    }
+
+    @GET
+    @Path("/{id}/yearbook/outline")
+    @Operation(summary = "Read the shared yearbook outline",
+            description = "Requires team membership. Returns the title, ordered visible sections, item counts, "
+                    + "and memory chapter names without individual contributions or personal keepsake data.")
+    public RestResponse<YearbookOutline> yearbookOutline(@PathParam("id") UUID id) {
+        var content = yearbookContentService.loadForTeam(id, currentUserService.requireUser());
+        return RestResponse.ResponseBuilder.ok(YearbookOutline.from(content))
+                .header("Cache-Control", "private, no-store")
+                .build();
     }
 }

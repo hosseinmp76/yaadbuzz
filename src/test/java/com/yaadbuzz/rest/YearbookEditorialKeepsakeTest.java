@@ -49,6 +49,19 @@ class YearbookEditorialKeepsakeTest {
                 .body("members.nickname", contains("Editor"));
         ApiClient.get(team.member(), path + "/keepsake").statusCode(200)
                 .body("nickname", equalTo("Member"));
+        ApiClient.get(team.member(), path + "/outline").statusCode(200)
+                .header("Cache-Control", equalTo("private, no-store"))
+                .body("sections.type", contains("MEMORIES", "MEMBERS", "AWARDS"))
+                .body("sections.itemCount", contains(1, 1, 0))
+                .body("memoryChapters[0].title", equalTo("Trips"))
+                .body("memoryChapters[0].memoryCount", equalTo(1))
+                .body("memories", org.hamcrest.Matchers.nullValue())
+                .body("pages", org.hamcrest.Matchers.nullValue());
+        ApiClient.get(null, path + "/outline").statusCode(401);
+        String outsider = AuthSupport.register("visitor-" + UUID.randomUUID() + "@example.com", "password123", "Visitor")
+                .accessToken();
+        ApiClient.get(outsider, path + "/outline").statusCode(403);
+
 
         var invalid = new java.util.HashMap<>(editorial);
         invalid.put("chapters", List.of(Map.of("title", "Private", "memoryIds", List.of(privateMemory))));

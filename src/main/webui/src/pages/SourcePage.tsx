@@ -8,7 +8,7 @@ const DEFAULT_SOURCE = 'https://github.com/hosseinmp76/yaadbuzz'
 
 export default function SourcePage() {
   const { t } = useTranslation()
-  const sourceUrl = (import.meta.env.VITE_SOURCE_URL as string | undefined) || DEFAULT_SOURCE
+  const sourceUrl = import.meta.env.VITE_SOURCE_URL || DEFAULT_SOURCE
 
   return (
     <Layout>

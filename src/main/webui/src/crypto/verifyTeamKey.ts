@@ -31,11 +31,11 @@ async function sampleEncryptedTexts(teamId: string): Promise<string[]> {
     api.memories(teamId, { first: 20 }),
   ])
   for (const t of tributes.items) {
-    if (isEncryptedText(t.text)) samples.push(t.text!)
+    if (isEncryptedText(t.text)) samples.push(t.text)
   }
   for (const m of memories.items) {
-    if (isEncryptedText(m.title)) samples.push(m.title!)
-    if (isEncryptedText(m.bodyText)) samples.push(m.bodyText!)
+    if (isEncryptedText(m.title)) samples.push(m.title)
+    if (isEncryptedText(m.bodyText)) samples.push(m.bodyText)
   }
   return samples
 }

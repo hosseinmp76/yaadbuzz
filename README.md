@@ -47,6 +47,10 @@ UPDATE app_config SET team_encryption_enabled = true WHERE id = 1;
 
 **License:** [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0)
 
+## Agent integrations
+
+Start with the [agent guide](https://yaadbuzz.ir/agent-guide.md) and [REST OpenAPI](https://yaadbuzz.ir/q/openapi?format=json). In browsers that support WebMCP, signed-in members can list their teams and read shared yearbook outlines. For local coding and verification, see [AGENTS.md](AGENTS.md) and the [integration checks](development/development.md#integration-checks-for-agents).
+
 ## Quick start (dev)
 
 Full local runbook: [`development/development.md`](development/development.md).  

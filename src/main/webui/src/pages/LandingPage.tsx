@@ -1,9 +1,8 @@
 import { BookOpenText, Printer, UsersThree } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { registerWebMcpTools } from '../agent/webmcp'
 import { BrandMark } from '../components/BrandMark'
 import Layout from '../components/Layout'
 import { Button } from '../components/ui/Button'
@@ -18,9 +17,6 @@ const HERO_IMAGE = '/features/feature-yearbook.webp'
 export default function LandingPage() {
   const { user } = useAuth()
   const { t } = useTranslation()
-  useEffect(() => {
-    registerWebMcpTools()
-  }, [])
   return (
     <Layout>
       <Seo

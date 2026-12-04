@@ -90,16 +90,19 @@ type ResultLike<T> = {
 }
 
 /** Throw `ApiError` on non-2xx; after middleware refresh retry, clear session if still stale. */
-export async function unwrap<T>(resultPromise: Promise<ResultLike<T>>): Promise<T> {
+export async function unwrap<T>(
+  resultPromise: Promise<ResultLike<T>>,
+  { navigateOnAuthError = true } = {},
+): Promise<T> {
   const result = await resultPromise
   if (result.response.ok) {
     return result.data as T
   }
   const message = errorMessage(result.error, result.response.statusText || 'Request failed')
-  if (isStaleAuthError(message, result.response.status)) {
+  if (navigateOnAuthError && isStaleAuthError(message, result.response.status)) {
     clearStoredAuthAndReload()
   }
-  if (isMembershipForbidden(message, result.response.status)) {
+  if (navigateOnAuthError && isMembershipForbidden(message, result.response.status)) {
     redirectToAppIfNeeded()
   }
   throw new ApiError(result.response.status, message)

@@ -56,8 +56,8 @@ export const api = {
   updateMyProfile: (displayName: string) =>
     unwrap(openapi.PATCH('/api/me', { body: { displayName } })) as Promise<User>,
 
-  myTeams: () =>
-    unwrap(openapi.GET('/api/teams', {})) as Promise<Team[]>,
+  myTeams: ({ signal, navigateOnAuthError }: { signal?: AbortSignal; navigateOnAuthError?: boolean } = {}) =>
+    unwrap(openapi.GET('/api/teams', { signal }), { navigateOnAuthError }) as Promise<Team[]>,
   createTeam: (name: string, brandColor: string, encryptionEnabled = false) =>
     apiFetch<Team>('/api/teams', {
       method: 'POST',
@@ -353,6 +353,12 @@ export const api = {
     unwrap(
       openapi.GET('/api/teams/{id}/yearbook', { params: { path: { id: teamId } } }),
     ) as Promise<Yearbook>,
+
+  yearbookOutline: (teamId: string, signal?: AbortSignal) =>
+    unwrap(openapi.GET('/api/teams/{id}/yearbook/outline', {
+      params: { path: { id: teamId } },
+      signal,
+    }), { navigateOnAuthError: false }),
 
   yearbookEditorial: (teamId: string) =>
     unwrap(openapi.GET('/api/teams/{teamId}/yearbook/editorial', { params: { path: { teamId } } })),

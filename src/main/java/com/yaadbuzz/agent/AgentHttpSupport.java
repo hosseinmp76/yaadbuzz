@@ -27,7 +27,8 @@ public class AgentHttpSupport {
                     h.add("Link", "</.well-known/api-catalog>; rel=\"api-catalog\"");
                     h.add("Link", "</.well-known/agent-skills/index.json>; rel=\"https://agentskills.io/rel/index\"");
                     h.add("Link", "</auth.md>; rel=\"describedby\"; type=\"text/markdown\"");
-                    h.add("Link", "</q/openapi>; rel=\"service-desc\"; type=\"application/json\"");
+                    h.add("Link", "</agent-guide.md>; rel=\"describedby\"; type=\"text/markdown\"");
+                    h.add("Link", "</q/openapi?format=json>; rel=\"service-desc\"; type=\"application/json\"");
                     h.add("Link", "</q/swagger-ui>; rel=\"service-doc\"");
                     h.add("Link", "</q/health>; rel=\"status\"");
                     h.add("Link", "<" + base + "/source>; rel=\"license\"");
@@ -66,37 +67,49 @@ public class AgentHttpSupport {
         if (accept == null || accept.isBlank()) {
             return false;
         }
-        String lower = accept.toLowerCase(Locale.ROOT);
-        int md = indexOfMedia(lower, "text/markdown");
-        if (md < 0) {
-            return false;
-        }
-        int html = indexOfMedia(lower, "text/html");
-        if (html < 0) {
-            return true;
-        }
-        return md <= html;
-    }
-
-    private static int indexOfMedia(String acceptLower, String type) {
-        int idx = acceptLower.indexOf(type);
-        if (idx < 0) {
-            return -1;
-        }
-        // Prefer earlier listing; treat q=0 as absent
-        int qIdx = acceptLower.indexOf("q=", idx);
-        int comma = acceptLower.indexOf(',', idx);
-        if (qIdx > idx && (comma < 0 || qIdx < comma)) {
-            try {
-                String qPart = acceptLower.substring(qIdx + 2).split("[,;]")[0].trim();
-                if (Double.parseDouble(qPart) <= 0) {
-                    return -1;
-                }
-            } catch (NumberFormatException ignored) {
-                // keep
+        double markdown = -1;
+        double html = -1;
+        int htmlSpecificity = -1;
+        int markdownPosition = Integer.MAX_VALUE;
+        int htmlPosition = Integer.MAX_VALUE;
+        String[] ranges = accept.toLowerCase(Locale.ROOT).split(",");
+        for (int i = 0; i < ranges.length; i++) {
+            String[] parts = ranges[i].split(";");
+            String type = parts[0].trim();
+            double quality = quality(parts);
+            if (type.equals("text/markdown") && quality > markdown) {
+                markdown = quality;
+                markdownPosition = i;
+            }
+            int specificity = switch (type) {
+                case "text/html" -> 2;
+                case "text/*" -> 1;
+                case "*/*" -> 0;
+                default -> -1;
+            };
+            if (specificity >= 0 && (specificity > htmlSpecificity
+                    || (specificity == htmlSpecificity && quality > html))) {
+                htmlSpecificity = specificity;
+                html = quality;
+                htmlPosition = i;
             }
         }
-        return idx;
+        return markdown > 0 && (markdown > html || (markdown == html && markdownPosition < htmlPosition));
+    }
+
+    private static double quality(String[] mediaRange) {
+        for (int i = 1; i < mediaRange.length; i++) {
+            String[] parameter = mediaRange[i].split("=", 2);
+            if (parameter.length == 2 && parameter[0].trim().equals("q")) {
+                try {
+                    double quality = Double.parseDouble(parameter[1].trim());
+                    return quality >= 0 && quality <= 1 ? quality : 0;
+                } catch (NumberFormatException ignored) {
+                    return 0;
+                }
+            }
+        }
+        return 1;
     }
 
     private static String markdownHome(String base) {
@@ -112,10 +125,11 @@ public class AgentHttpSupport {
                 - Log in: %s/login
                 - API catalog: %s/.well-known/api-catalog
                 - OpenAPI: %s/q/openapi
+                - Agent workflows: %s/agent-guide.md
                 - Auth for agents: %s/auth.md
 
                 Yaadbuzz is free and open source under the GNU Affero GPL v3.
-                """.formatted(base, base, base, base, base, base, base, base);
+                """.formatted(base, base, base, base, base, base, base, base, base);
     }
 
     private static String markdownAbout(String base) {

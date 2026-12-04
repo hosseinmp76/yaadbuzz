@@ -473,6 +473,21 @@ Browser
 
 ---
 
+## Integration checks for agents
+
+The public entry points are `/llms.txt`, `/agent-guide.md`, `/auth.md`, and `/.well-known/api-catalog`. On a running local app:
+
+```bash
+curl -fsS http://localhost:8080/llms.txt
+curl -fsS http://localhost:8080/.well-known/api-catalog | jq '.linkset'
+curl -fsS 'http://localhost:8080/q/openapi?format=json' | jq '.paths | keys'
+curl -fsS -H 'Accept: text/markdown' http://localhost:8080/
+```
+
+In a browser with WebMCP enabled, the tools panel should show the two public tools before sign-in. After signing in, call `yaadbuzz_my_teams` and pass a returned ID to `yaadbuzz_team_yearbook_outline`. The same outline is available over REST at `GET /api/teams/{id}/yearbook/outline`. Check that signing out removes the account tools and that the REST endpoint rejects a signed-in account outside the team.
+
+To validate backend changes with PostgreSQL and Elasticsearch Dev Services, use `./development/test-backend.sh`. The temporary checkout excludes the project's `.env` and does not use its Compose containers. For frontend validation, run `npm --prefix src/main/webui run lint` and `npm --prefix src/main/webui run build`.
+
 ## DNS-AID (agent discovery via DNS)
 
 `yaadbuzz.ir` is on Cloudflare. Publish the DNS for AI Discovery entrypoint so scanners can find agent endpoints before an HTTP round-trip ([draft-mozleywilliams-dnsop-dnsaid](https://datatracker.ietf.org/doc/draft-mozleywilliams-dnsop-dnsaid/), [RFC 9460](https://www.rfc-editor.org/rfc/rfc9460)):

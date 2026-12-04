@@ -2,6 +2,7 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth'
+import { useWebMcpTools } from './agent/webmcp'
 import LandingPage from './pages/LandingPage'
 import { Seo } from './seo/Seo'
 
@@ -47,6 +48,7 @@ function LazyFallback() {
 }
 
 export default function App() {
+  useWebMcpTools()
   return (
     <>
       <ScrollToTop />
